@@ -11,6 +11,7 @@ da fare, ogni settimana in pochi minuti.
 ## Avvio rapido
 
 ```bash
+mkdir -p data
 cp .env.example .env     # imposta SILVIA_BACKUP_PASSPHRASE
 docker compose up -d --build
 ```

@@ -7,6 +7,7 @@ Non va esposta su Internet.
 
 ```bash
 git clone https://github.com/kiven90/silvia-money.git && cd silvia-money
+mkdir -p data                   # cartella dei dati (database e backup)
 cp .env.example .env            # poi scegli una SILVIA_BACKUP_PASSPHRASE lunga e conservala a parte
 docker compose up -d --build
 docker compose logs silvia | grep "codice di attivazione"   # serve solo al primo accesso
