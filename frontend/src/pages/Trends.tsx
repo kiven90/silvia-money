@@ -44,7 +44,7 @@ function Year({ year }: { year: number }) {
           {[
             ["Compensi di competenza", data.earned_professional],
             ["– Compensi al centro", -data.commissions],
-            ["– Spese dell'anno", -data.accrued_expenses],
+            ["– Spese di competenza (finora)", -data.accrued_expenses],
             ["– Imposta stimata", -data.tax_estimated],
             ["– Contributi ENPAP stimati", -data.pension_estimated],
           ].map(([l, v]) => <div key={l} className="flex justify-between"><dt className="muted">{l}</dt><dd className="num">{eur(v as number)}</dd></div>)}

@@ -177,11 +177,21 @@ def kpis(db: Session, year: int) -> dict:
                                                              ExpenseObligation.due_date <= b,
                                                              ExpenseObligation.cancelled.is_(False))).all()
     accrued_exp = sum(o.amount for o in obligations if o.kind == "spesa")
+    if a <= today < b:
+        # anno in corso: spese di competenza fino a oggi (pro rata), non l'intero anno
+        from ..engine.money import div_round
+        accrued_exp = div_round(accrued_exp * ((today - a).days + 1), (b - a).days + 1)
     commissions = sum(x.commission for x in allocs)
     ov = fiscal.fiscal_overview(db, today)
     yrow = next((y for y in ov["years"] if y["year"] == year), None)
     tax_est = yrow["tax_effective"] if yrow else 0
     pen_est = (yrow["pension"]["soggettivo"] + yrow["pension"]["maternita"]) if yrow and yrow["pension"] else 0
+    if a <= today < b and yrow and yrow["pension"]:
+        # anno in corso: contributo percentuale sul reddito finora + quota maturata di minimo e maternità
+        from ..engine.money import div_round
+        pp = yrow["pension"]
+        fixed = max(0, pp["soggettivo"] - pp["sogg_pct"]) + pp["maternita"]
+        pen_est = pp["sogg_pct"] + div_round(fixed * ((today - a).days + 1), (b - a).days + 1)
     earned_prof = sum(s.professional for s in sessions)
     closures = db.scalars(select(WeeklyClosure).where(WeeklyClosure.week_end >= a, WeeklyClosure.week_end <= b,
                                                       WeeklyClosure.status == "chiusa")).all()

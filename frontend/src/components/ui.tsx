@@ -12,7 +12,7 @@ export function Card({ children, className, as: As = "section" }: { children: Re
 
 export function Money({ cents, className, size = "md", decimals }: { cents: number | null | undefined; className?: string; size?: "sm" | "md" | "lg" | "xl" | "hero"; decimals?: boolean }) {
   const sz = { sm: "text-sm", md: "text-base", lg: "text-xl", xl: "text-3xl", hero: "text-5xl sm:text-6xl" }[size];
-  return <span className={cx("num font-semibold tracking-tight", sz, className)}>{eur(cents ?? 0, { decimals })}</span>;
+  return <span className={cx("num font-semibold tracking-tight whitespace-nowrap", sz, className)}>{eur(cents ?? 0, { decimals })}</span>;
 }
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
