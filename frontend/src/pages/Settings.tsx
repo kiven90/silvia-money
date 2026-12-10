@@ -507,9 +507,9 @@ function EmbeddedData() {
       </Card>
       <Card>
         <h2 className="h2 mb-2">Copia completa</h2>
-        <p className="text-sm muted mb-3">Scarica ogni tanto una copia completa (contiene i nomi dei pazienti: conservala in un posto sicuro). Con la stessa copia puoi ripristinare tutto o passare alla versione da installare sul computer.</p>
+        <p className="text-sm muted mb-3">Scarica ogni tanto una copia completa (contiene i nomi dei pazienti: conservala in un posto sicuro). Con la stessa copia puoi ripristinare tutto. Puoi caricare anche la copia completa (.json) della versione installata sul computer.</p>
         <button className="btn-primary w-full" disabled={busy} onClick={async () => { setBusy(true); try { await window.silvia!.exportDb(); } catch (e: any) { toast(e.message || "Download non riuscito", "danger"); } finally { setBusy(false); } }}>Scarica copia completa</button>
-        <label className="btn-ghost w-full mt-2 cursor-pointer">Ripristina da una copia<input type="file" accept=".sqlite,.db" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (!(await askConfirm("Sostituire tutti i dati attuali con quelli della copia? Ti conviene scaricare prima una copia dello stato attuale.", true))) return; try { await window.silvia!.importDb(f); } catch (err: any) { toast(err.message || "Copia non valida", "danger"); } }} /></label>
+        <label className="btn-ghost w-full mt-2 cursor-pointer">Ripristina da una copia<input type="file" accept=".json,application/json" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (!(await askConfirm("Sostituire tutti i dati attuali con quelli della copia? Ti conviene scaricare prima una copia dello stato attuale.", true))) return; try { await window.silvia!.importDb(f); } catch (err: any) { toast(err.message || "Copia non valida", "danger"); } }} /></label>
       </Card>
       <Card>
         <h2 className="h2 mb-2">Esportazioni</h2>

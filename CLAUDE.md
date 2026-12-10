@@ -26,6 +26,8 @@ backend/silvia/services/   logica applicativa su DB (ledger, sessions, obligatio
 backend/silvia/api/        FastAPI (routes.py): /api/auth/* pubblico, il resto richiede sessione + CSRF
 backend/alembic/           migrazioni (applicate all'avvio)
 frontend/src/              React + TS + Tailwind; pages/ = 5 sezioni + chiusura + onboarding
+frontend/src/local/         port TypeScript del backend per la versione artifact (stesse rotte /api)
+tests/parity/              confronto automatico Python <-> TypeScript (run.sh)
 e2e/                       verifiche Playwright con dati sintetici
 docs/                      specifica, motore, fisco/ENPAP, design, modello dati, test, sicurezza, deployment
 ```
@@ -42,7 +44,7 @@ chiusure e trasferimenti. Vedi `docs/FINANCIAL_ENGINE.md`.
 ```bash
 # backend
 cd backend && pip install -r requirements-dev.txt
-python -m pytest -q                         # 53 test (motore, flussi, API)
+python -m pytest -q                         # 54 test (motore, flussi, API)
 SILVIA_DATA_DIR=./data uvicorn silvia.main:app --reload
 # frontend
 cd frontend && npm install && npm run dev   # proxy /api -> 127.0.0.1:8000
@@ -56,6 +58,7 @@ Data simulata per test/demo: `SILVIA_TODAY=2027-01-10`.
 ## Convenzioni
 
 - Testi utente in italiano corretto con accenti (è, già, più), tono semplice, niente gergo contabile.
-- Ogni nuova regola finanziaria: prima funzione pura in `engine/` con test, poi servizio, poi UI.
+- Ogni nuova regola finanziaria: prima funzione pura in `engine/` con test, poi servizio, poi UI;
+  replicarla in `frontend/src/local` e verificare con `tests/parity/run.sh`.
 - Target touch ≥ 44 px, nessun overflow orizzontale a 375 px, contrasto WCAG AA, dark mode.
 - Su Chrome recente `window.scrollTo` restituisce una Promise: negli `useEffect` usare sempre il corpo con graffe.

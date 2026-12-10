@@ -30,7 +30,7 @@ function render() {
   );
 }
 
-if (EMBEDDED) (window.silviaReady ?? Promise.resolve()).then(render, () => undefined);
+if (EMBEDDED) import("./local/bridge").then((m) => m.startArtifact()).then(render, () => undefined);
 else render();
 
 if (!EMBEDDED && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

@@ -1,4 +1,4 @@
-/** Modalità artifact: il backend Python gira nel browser (Pyodide) e i dati stanno sullo spazio Claude. */
+/** Modalità artifact: il backend (port TypeScript in src/local) gira nel browser e i dati stanno sullo spazio dati di Claude. */
 export const EMBEDDED = import.meta.env.VITE_EMBEDDED === "1";
 
 export type BridgeResponse = { status: number; type: string; text?: string; b64?: string; filename?: string };
