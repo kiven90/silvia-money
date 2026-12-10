@@ -5,7 +5,7 @@
  * Due dispositivi: prima di salvare si controlla che nessun altro abbia salvato nel frattempo. */
 (function () {
   "use strict";
-  var PYO = "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/";
+  var PYO = new URL("./pyodide/", location.href).href; // file dell'artifact stesso: Claude non consente download da altri siti
   var DBFILE = "/data/silvia.db";
   var CHUNK = 150000;
   var MANIFEST = "silvia/manifest";
@@ -164,6 +164,13 @@
       store = await withTimeout(window.claude.use("db"), 60000, "Lo spazio dati non risponde. Ricarica la pagina.");
       if (!store) return fail("Lo spazio dati non è disponibile in questa vista. Apri l'app da claude.ai con il tuo account.");
       say("Carico il motore di calcolo (la prima volta richiede qualche secondo)…", 15);
+      await withTimeout(new Promise(function (res, rej) {
+        var sc = document.createElement("script");
+        sc.src = PYO + "pyodide.js";
+        sc.onload = res;
+        sc.onerror = function () { rej(new Error("Il motore di calcolo non si è scaricato.")); };
+        document.head.appendChild(sc);
+      }), 60000, "Il motore di calcolo non si scarica.");
       if (typeof loadPyodide !== "function") return fail("Il motore di calcolo non si è scaricato.");
       py = await withTimeout(loadPyodide({ indexURL: PYO }), 90000, "Il motore di calcolo non si avvia.");
       say("Carico i componenti…", 40);

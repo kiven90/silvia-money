@@ -8,5 +8,7 @@ mkdir -p wheels
 (cd ../frontend && npm run build:artifact)
 mv dist/artifact.html dist/index.html
 cp boot.js dist/boot.js
+[ -f vendor/pyodide/pyodide.asm.wasm ] || { echo "manca artifact/vendor/pyodide: esegui fetch_pyodide.sh"; exit 1; }
+mkdir -p dist/pyodide && cp vendor/pyodide/* dist/pyodide/
 python3 build_bundle.py dist/pybundle.json wheels/*.whl
 ls -la dist dist/assets
