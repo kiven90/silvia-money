@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+data/
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+*.smb
+SETUP_CODE.txt
+.env
+node_modules/
+frontend/dist/
+e2e/output/
+.venv/
