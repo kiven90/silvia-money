@@ -145,7 +145,7 @@ def test_onboarding_flow(client):
                                               "coefficient_bp": 7800, "rate_bp": 500})
     assert r.status_code == 200
     r = client.put("/api/onboarding/2", json={"2025": {"income": 2500000}, "2026": {"income": 3000000, "acconti_paid": None}})
-    assert "Acconti fiscali 2026 gia' versati" in r.json()["missing"]
+    assert "Acconti fiscali 2026 già versati" in r.json()["missing"]
     r = client.put("/api/onboarding/3", json={"accounts": {"SELLA": {"balance": 200000, "allocations": {"SCUOLA": 54000}},
                                                            "ILLIMITY": {"balance": 150000},
                                                            "PROGETTO": {"balance": 300000}}})

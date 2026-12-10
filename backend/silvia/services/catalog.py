@@ -75,7 +75,7 @@ DEFAULT_SETTINGS: dict[str, object] = {
 
 REGULATORY = [
     # key, year, label, value, unit, source, status, verified
-    ("forfettario_coefficiente", None, "Coefficiente di redditivita' (ATECO 86.90.30 psicologi)", "78", "%",
+    ("forfettario_coefficiente", None, "Coefficiente di redditività (ATECO 86.90.30 psicologi)", "78", "%",
      "https://www.agenziaentrate.gov.it/ (Legge 190/2014, allegato 4)", "provvisorio", None),
     ("forfettario_aliquota_start", None, "Aliquota sostitutiva start-up (primi 5 anni)", "5", "%",
      "Legge 190/2014 art. 1 c. 65", "provvisorio", None),
@@ -119,7 +119,7 @@ REGULATORY = [
      "https://www.enpap.it/come-fare-per/versare-i-contributi/", "provvisorio", None),
     ("enpap_min_integrativo", None, "Integrativo minimo", "66", "EUR",
      "https://www.enpap.it/come-fare-per/versare-i-contributi/", "provvisorio", None),
-    ("enpap_maternita", 2025, "Contributo di maternita' 2025", "130", "EUR",
+    ("enpap_maternita", 2025, "Contributo di maternità 2025", "130", "EUR",
      "https://www.enpap.it/come-fare-per/versare-i-contributi/", "provvisorio", None),
     ("enpap_acconto_pct", None, "Acconto ENPAP (storico) su soggettivo e integrativo anno precedente", "70", "%",
      "https://www.enpap.it/come-fare-per/versare-i-contributi/", "provvisorio", None),

@@ -78,7 +78,7 @@ def tax_for_year(d: TaxYearData, p: TaxParams, fallback_income: int | None = Non
     deductible = d.deductible_paid
     if deductible is None:
         missing.append(f"contributi deducibili {d.year}")
-        deductible = 0  # prudenziale: nessuna deduzione -> imposta piu' alta
+        deductible = 0  # prudenziale: nessuna deduzione -> imposta più alta
     gross, taxable, est = compute_tax(income, deductible, p.coefficient_bp, p.rate_bp)
     if d.declared_tax is not None:
         return TaxResult(d.year, gross, taxable, est, d.declared_tax, CONFIRMED, tuple(missing))
@@ -118,7 +118,7 @@ def build_schedule(years: dict[int, TaxYearData], params: dict[int, TaxParams],
     Per ogni anno d'imposta Y in [first_year-1, last_year]:
     - 30/06 Y+1: saldo Y + primo acconto Y+1
     - 30/11 Y+1: secondo (o unico) acconto Y+1
-    Il saldo Y e' l'imposta Y meno gli acconti dovuti (o versati, se maggiori)
+    Il saldo Y è l'imposta Y meno gli acconti dovuti (o versati, se maggiori)
     per Y: un acconto non versato resta una sua obbligazione e non viene
     ricontato nel saldo. Un saldo a credito compensa gli acconti successivi.
     """

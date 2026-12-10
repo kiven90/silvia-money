@@ -1,6 +1,6 @@
 """Modello dati (SQLAlchemy 2). Importi in centesimi interi, percentuali in bp.
 
-Il registro monetario (LedgerTransaction/LedgerLine) e' a partita doppia e
+Il registro monetario (LedgerTransaction/LedgerLine) è a partita doppia e
 immutabile: ogni transazione somma a zero; le correzioni avvengono tramite
 transazioni di storno (reversal_of) e mai tramite modifica o cancellazione.
 Ogni riga ha due dimensioni: conto fisico (account) e salvadanaio (envelope).
@@ -342,7 +342,7 @@ class ExpensePayment(Base, TimestampMixin):
 
 
 class ExpensePaymentItem(Base):
-    """Dettaglio di un pagamento cumulativo (es. piu' commissioni al centro)."""
+    """Dettaglio di un pagamento cumulativo (es. più commissioni al centro)."""
     __tablename__ = "expense_payment_items"
     id: Mapped[int] = mapped_column(primary_key=True)
     payment_id: Mapped[int] = mapped_column(ForeignKey("expense_payments.id"), index=True)
@@ -472,7 +472,7 @@ class PensionPayment(Base, TimestampMixin):
     kind: Mapped[str] = mapped_column(String(20))  # acconto | saldo | rata
     date: Mapped[date] = mapped_column(Date)
     amount: Mapped[int] = mapped_column(Integer)
-    deductible: Mapped[int] = mapped_column(Integer)  # quota soggettivo + maternita'
+    deductible: Mapped[int] = mapped_column(Integer)  # quota soggettivo + maternità
     expense_payment_id: Mapped[int | None] = mapped_column(ForeignKey("expense_payments.id"), nullable=True)
     voided: Mapped[bool] = mapped_column(Boolean, default=False)
 

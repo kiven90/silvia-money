@@ -112,7 +112,7 @@ def _balances(db: Session, d: dict) -> None:
 
     d = {"accounts": {"SELLA": {"balance": c, "allocations": {"SCUOLA": c, ...}}, ...}}
     La parte non attribuita resta: su Sella in "Fondi non assegnati", sul Progetto nei
-    risparmi, altrove nella disponibilita' personale."""
+    risparmi, altrove nella disponibilità personale."""
     start = app_start(db)
     prev = db.scalars(select(LedgerTransaction).where(LedgerTransaction.kind == "apertura",
                                                       LedgerTransaction.reversed_by.is_(None))).all()
@@ -268,7 +268,7 @@ def missing_data(db: Session) -> list[str]:
             out.append(f"Compensi incassati nel {y}")
     t26 = db.get(TaxYear, 2026)
     if t26 and t26.acconti_paid_manual is None:
-        out.append("Acconti fiscali 2026 gia' versati")
+        out.append("Acconti fiscali 2026 già versati")
     t25 = db.get(TaxYear, 2025)
     if t25 and t25.declared_tax is None:
         out.append("Imposta dichiarata per il 2025")

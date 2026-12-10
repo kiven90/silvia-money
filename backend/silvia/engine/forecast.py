@@ -34,7 +34,7 @@ class Scenario:
     volume_bp: int = 10000
     extra_delay_days: int = 0
     receivables_bp: int = 10000         # quota dei crediti aperti che si prevede di incassare
-    holiday_weeks: tuple[date, ...] = ()  # lunedi' delle settimane di ferie
+    holiday_weeks: tuple[date, ...] = ()  # lunedì delle settimane di ferie
     rate_increase_bp: int = 0
     new_weekly_sessions_x100: int = 0
     new_session_total: int = 6000
@@ -48,7 +48,7 @@ def default_holidays(start: date, months: int, august_weeks: int, christmas_week
     out: list[date] = []
     for y in range(start.year, start.year + months // 12 + 2):
         d = date(y, 8, 1)
-        d += timedelta(days=(7 - d.weekday()) % 7)  # primo lunedi' di agosto
+        d += timedelta(days=(7 - d.weekday()) % 7)  # primo lunedì di agosto
         d += timedelta(days=7)  # ferie dalla seconda settimana
         out += [d + timedelta(weeks=i) for i in range(august_weeks)]
         c = date(y, 12, 22)
@@ -236,7 +236,7 @@ class BreakEven:
 
 def break_even(mix: list[tuple[int, int, int, int]], monthly_fixed: int, charges_bp: int,
                monthly_target: int) -> BreakEven:
-    """mix: (quantita', totale, compenso professionale, commissione) per tipologia."""
+    """mix: (quantità, totale, compenso professionale, commissione) per tipologia."""
     q = sum(m[0] for m in mix) or 1
     avg_total = sum(m[0] * m[1] for m in mix) // q
     avg_prof = sum(m[0] * m[2] for m in mix) // q

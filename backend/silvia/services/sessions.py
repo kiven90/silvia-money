@@ -81,7 +81,7 @@ def reprice(db: Session, s: ServiceSession, *, rate: int | None = None, enpap_mo
             invoice_date: date | None = None) -> None:
     """Ricalcola il prezzo di una prestazione non ancora incassata."""
     if s.collected:
-        raise DomainError("la prestazione ha gia' incassi: registra un rimborso o una rettifica")
+        raise DomainError("la prestazione ha già incassi: registra un rimborso o una rettifica")
     if rate is not None:
         s.rate = rate
     if enpap_mode is not None:
@@ -158,7 +158,7 @@ def create_invoice(db: Session, session_ids: list[int], when: date, number: str 
     if not sessions or any(s is None for s in sessions):
         raise DomainError("prestazioni non valide")
     if any(s.invoice_line is not None for s in sessions):
-        raise DomainError("una o piu' prestazioni risultano gia' fatturate")
+        raise DomainError("una o più prestazioni risultano già fatturate")
     if any(s.cancelled for s in sessions):
         raise DomainError("prestazione annullata")
     st = sessions[0].service_type
@@ -222,11 +222,11 @@ def _commission_obligation(db: Session, s: ServiceSession, receipt_date: date) -
 
 def register_receipt(db: Session, *, when: date, account_code: str, items: list[tuple[int, int]],
                      note: str | None = None, idem: str | None = None, kind: str = "incasso") -> Receipt:
-    """Registra un incasso (anche cumulativo) ripartito su una o piu' prestazioni.
+    """Registra un incasso (anche cumulativo) ripartito su una o più prestazioni.
 
     items: (session_id, importo). Importi negativi = rimborso.
     Al momento dell'incasso la commissione al centro e l'integrativo ENPAP dovuto
-    vengono subito accantonati nei rispettivi salvadanai (priorita' 2): non sono
+    vengono subito accantonati nei rispettivi salvadanai (priorità 2): non sono
     mai denaro distribuibile.
     """
     if idem:
@@ -287,7 +287,7 @@ def register_receipt(db: Session, *, when: date, account_code: str, items: list[
 
 def _refund_lines(db: Session, acct: str, refund: int, comm_delta: int, integr_delta: int) -> list:
     """Uscita di un rimborso: riduce commissione e integrativo accantonati,
-    poi il denaro non ancora distribuito, infine la disponibilita' personale."""
+    poi il denaro non ancora distribuito, infine la disponibilità personale."""
     c = L.cells(db)
     env_bal = L.envelope_balances(c)
     lines = [(L.EXT_CLIENTI, None, refund)]

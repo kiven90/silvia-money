@@ -163,7 +163,7 @@ def add_account(body: AccountIn, db: Session = Depends(get_db)):
         raise HTTPException(400, "tipo conto non valido")
     code = (body.code or body.name).upper().replace(" ", "_")[:30]
     if db.scalar(select(BankAccount).where(BankAccount.code == code)):
-        raise HTTPException(400, "codice gia' esistente")
+        raise HTTPException(400, "codice già esistente")
     a = BankAccount(code=code, name=body.name, kind=body.kind, sort=60)
     db.add(a)
     L.audit(db, "create", "account", code)
@@ -505,7 +505,7 @@ class ReceiptIn(BaseModel):
 
 @api.post("/receipts")
 def add_receipt(body: ReceiptIn, db: Session = Depends(get_db)):
-    """Incasso, anche cumulativo (un bonifico per piu' prestazioni o per una fattura mensile)."""
+    """Incasso, anche cumulativo (un bonifico per più prestazioni o per una fattura mensile)."""
     try:
         items: list[tuple[int, int]] = []
         for it in body.items:
@@ -972,6 +972,17 @@ def close(ws: Date, body: AdvanceIn, db: Session = Depends(get_db)):
         _err(e)
     commit(db)
     return out
+
+
+@api.post("/closures/{ws}/use-reserve")
+def use_reserve(ws: Date, db: Session = Depends(get_db)):
+    c = CL.get_or_create(db, week_start(ws))
+    try:
+        moved = CL.use_reserve(db, c)
+    except S.DomainError as e:
+        _err(e)
+    commit(db)
+    return {"moved": moved}
 
 
 @api.post("/closures/{ws}/reopen")

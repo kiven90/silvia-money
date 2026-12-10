@@ -24,12 +24,13 @@ def _account(db: Session, code: str) -> BankAccount:
 
 
 def _draw(env_bal: dict[str, int], acct: str, env: str, amount: int, allow_personal: bool = True) -> list:
-    """Righe di prelievo: prima dal salvadanaio dedicato, poi dal non distribuito,
-    infine (se necessario) dalla disponibilita' personale, che puo' diventare negativa
+    """Righe di prelievo: prima dal salvadanaio dedicato, poi dai fondi non assegnati
+    sullo stesso conto, poi dal non distribuito,
+    infine (se necessario) dalla disponibilità personale, che può diventare negativa
     a indicare un anticipo. Non si crea mai denaro fittizio."""
     lines = []
     left = amount
-    for e in (env, L.DA_DISTRIBUIRE):
+    for e in dict.fromkeys((env, L.RISERVA, L.DA_DISTRIBUIRE)):
         take = min(left, max(0, env_bal.get(e, 0)))
         if take:
             lines.append((acct, e, -take))
@@ -46,7 +47,7 @@ def _draw(env_bal: dict[str, int], acct: str, env: str, amount: int, allow_perso
 def pay_obligations(db: Session, *, when: date, account_code: str, items: list[tuple[int, int]],
                     document_ref: str | None = None, description: str | None = None,
                     idem: str | None = None) -> ExpensePayment:
-    """Pagamento (anche cumulativo) di una o piu' obbligazioni."""
+    """Pagamento (anche cumulativo) di una o più obbligazioni."""
     if idem:
         ex = db.scalar(select(ExpensePayment).where(ExpensePayment.idempotency_key == idem))
         if ex is not None:

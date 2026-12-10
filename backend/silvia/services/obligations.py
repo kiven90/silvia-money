@@ -67,7 +67,7 @@ def occurrences(rec: RecurringExpense, start: date, end: date) -> list[tuple[dat
 def regenerate(db: Session, today: date) -> None:
     """Rigenera obbligazioni da spese ricorrenti, imposte e contributi.
 
-    Idempotente (chiave sorgente unica). Non altera obbligazioni gia' pagate,
+    Idempotente (chiave sorgente unica). Non altera obbligazioni già pagate,
     ne' importi confermati: lo storico non viene mai modificato retroattivamente.
     """
     start = app_start(db)
@@ -85,7 +85,7 @@ def regenerate(db: Session, today: date) -> None:
             existing[key] = o
             return
         if paid.get(o.id, 0) >= o.amount and o.amount > 0:
-            return  # gia' pagata: storico immutabile
+            return  # già pagata: storico immutabile
         for k, v in kw.items():
             if k == "estimated_amount" and paid.get(o.id, 0) > 0 and v < paid.get(o.id, 0):
                 v = paid.get(o.id, 0)
@@ -118,7 +118,7 @@ def regenerate(db: Session, today: date) -> None:
                funding_start=prev, estimated_amount=d.amount, components=d.components,
                reliability=d.reliability, priority=1)
         prev = d.due
-    # obbligazioni generate in passato e non piu' previste (es. spesa terminata): annullate se non pagate
+    # obbligazioni generate in passato e non più previste (es. spesa terminata): annullate se non pagate
     for key, o in existing.items():
         if key in seen or o.kind == "commissione" or key.startswith("manual:") or o.cancelled:
             continue

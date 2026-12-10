@@ -5,10 +5,10 @@ Distinzione chiave: anno di produzione del reddito (Y) e anno dell'adempimento.
 - 1 ottobre Y+1: comunicazione reddituale e saldo contributi redditi Y
 
 Contributo soggettivo Y = max(aliquota_Y x base_Y, minimo applicabile)
-  base_Y (forfettario) = compensi incassati Y x coefficiente di redditivita'
+  base_Y (forfettario) = compensi incassati Y x coefficiente di redditività
 Contributo integrativo dovuto Y = max(somma integrativo dovuto sugli incassi Y, minimo)
   (l'aliquota dovuta segue l'anno di incasso: una fattura 2026 al 2% incassata
-   nel 2027 puo' richiedere il 4%; la differenza e' a carico della professionista)
+   nel 2027 può richiedere il 4%; la differenza è a carico della professionista)
 Maternita' Y: importo fisso annuale.
 Le riduzioni si applicano solo ai minimi monetari, mai all'aliquota percentuale.
 """
@@ -108,7 +108,7 @@ class PensionResult:
 
     @property
     def deductible(self) -> int:
-        """Soggettivo e maternita' sono deducibili; l'integrativo no."""
+        """Soggettivo e maternità sono deducibili; l'integrativo no."""
         return self.soggettivo + self.maternita
 
 
@@ -140,7 +140,7 @@ def acconto_for(prev: PensionResult | None, p: PensionParams, reduction: str) ->
     """Acconto (1 marzo Y+1) per i redditi Y, metodo storico sui contributi Y-1.
 
     70% di soggettivo e integrativo dell'anno precedente, rispettando i minimi
-    dell'anno, piu' la maternita'.
+    dell'anno, più la maternità.
     """
     prev_sogg = prev.soggettivo if prev else 0
     prev_integr = prev.integrativo if prev else 0

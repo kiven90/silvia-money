@@ -1,4 +1,4 @@
-"""Backup cifrati con verifica d'integrita', ripristino guidato ed esportazioni."""
+"""Backup cifrati con verifica d'integrità, ripristino guidato ed esportazioni."""
 from __future__ import annotations
 
 import base64

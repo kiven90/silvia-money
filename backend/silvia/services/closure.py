@@ -32,7 +32,7 @@ def closure_week_for(db: Session, today: date) -> date:
 
 def get_or_create(db: Session, week_start: date) -> WeeklyClosure:
     if week_start.weekday() != 0:
-        raise DomainError("la settimana deve iniziare di lunedi'")
+        raise DomainError("la settimana deve iniziare di lunedì")
     c = db.scalar(select(WeeklyClosure).where(WeeklyClosure.week_start == week_start))
     if c is None:
         c = WeeklyClosure(week_start=week_start, week_end=week_start + timedelta(days=6))
@@ -110,6 +110,8 @@ def preview(db: Session, closure: WeeklyClosure, extra_advance: list[tuple[str, 
                              "label": r.label, "due": r.due.isoformat() if r.due else None,
                              "priority": r.priority} for r in res.uncovered_items],
         "explanation": explanation,
+        "reserve": sum(v for (a, e), v in cells.items() if e == L.RISERVA and v > 0),
+        "reserve_cover": sum(x[2] for x in reserve_plan(db, closure, cells)),
         "_result": res, "_pool": pool_cells,
     }
 
@@ -144,20 +146,23 @@ def _forecast_advance(db: Session, sts, d: date):
 
 def _explain(res: al.AllocationResult, prev: WeeklyClosure | None, names: dict, week_receipts: int) -> list[str]:
     msgs: list[str] = []
-    if res.available == 0:
+    if res.available <= 0 and week_receipts > 0:
+        msgs.append(f"Gli incassi della settimana ({fmt_eur(week_receipts)}) sono serviti a pagare spese "
+                    "che non avevano ancora un accantonamento sufficiente.")
+    elif res.available <= 0:
         msgs.append("Questa settimana non ci sono incassi da distribuire.")
     if res.uncovered:
         msgs.append(f"Gli incassi non bastano a coprire tutti gli accantonamenti: mancano {fmt_eur(res.uncovered)}. "
-                    "Per questo non c'e' nulla da distribuire a casa, risparmi e spese libere; "
-                    "il fabbisogno verra' ripartito sulle prossime settimane.")
+                    "Per questo non c'è nulla da distribuire a casa, risparmi e spese libere; "
+                    "il fabbisogno verrà ripartito sulle prossime settimane.")
     if res.advance:
         msgs.append(f"Accantono {fmt_eur(res.advance)} in anticipo: {res.advance_reason}.")
     if prev and prev.summary:
         pn = prev.summary.get("net", 0)
         if res.net_distributable and pn and abs(res.net_distributable - pn) * 100 > 30 * max(pn, 1):
             more = res.net_distributable > pn
-            msgs.append(f"Il netto da distribuire e' {'piu' if more else 'meno'} alto della settimana scorsa "
-                        f"({fmt_eur(pn)}): {'hai incassato di piu' if more else 'ci sono piu accantonamenti o meno incassi'}.")
+            word, why = ("più", "hai incassato di più") if more else ("meno", "ci sono più accantonamenti o meno incassi")
+            msgs.append(f"Il netto da distribuire è {word} alto della settimana scorsa ({fmt_eur(pn)}): {why}.")
     if not msgs and res.net_distributable:
         msgs.append("Tutte le quote della settimana sono coperte.")
     return msgs
@@ -199,10 +204,10 @@ def close(db: Session, closure: WeeklyClosure, extra_advance: list[tuple[str, in
 def reopen(db: Session, closure: WeeklyClosure, reason: str) -> None:
     """Riapertura controllata: storno dell'allocazione, nessuna cancellazione.
 
-    I trasferimenti gia' eseguiti restano (sono movimenti reali); il piano
+    I trasferimenti già eseguiti restano (sono movimenti reali); il piano
     successivo si ricalcola dalla posizione effettiva, senza duplicazioni."""
     if closure.status != "chiusa":
-        raise DomainError("la settimana non e' chiusa")
+        raise DomainError("la settimana non è chiusa")
     later = db.scalar(select(WeeklyClosure).where(WeeklyClosure.week_start > closure.week_start,
                                                   WeeklyClosure.status == "chiusa"))
     if later is not None:
@@ -265,7 +270,13 @@ def transfer_plan(db: Session, today: date | None = None) -> list[dict]:
         else:
             verb = "Trasferisci"
             text = f"Trasferisci {fmt_eur(t.amount)} da {fa.name} a {ta.name}"
-        parts = [f"{names.get(e, e)} {fmt_eur(v)}" for e, v in sorted(t.breakdown.items(), key=lambda kv: -kv[1]) if v > 0]
+        def _nm(e: str) -> str:
+            if e == L.LIBERO and ta.kind not in ("personal", "cash"):
+                return "spese pagate con la tua disponibilità"
+            if e == L.DA_DISTRIBUIRE:
+                return "incassi da distribuire"
+            return names.get(e, e)
+        parts = [f"{_nm(e)} {fmt_eur(v)}" for e, v in sorted(t.breakdown.items(), key=lambda kv: -kv[1]) if v > 0]
         out.append({"key": f"{t.from_account}>{t.to_account}", "from": t.from_account, "to": t.to_account,
                     "from_name": fa.name, "to_name": ta.name, "amount": t.amount, "verb": verb, "text": text,
                     "breakdown": t.breakdown, "reason": "Per: " + ", ".join(parts),
@@ -294,7 +305,7 @@ def confirm_transfer(db: Session, *, from_code: str, to_code: str, amount: int |
     plan = {p["key"]: p for p in transfer_plan(db, when)}
     p = plan.get(f"{from_code}>{to_code}")
     if p is None:
-        raise DomainError("questo trasferimento non e' piu' necessario")
+        raise DomainError("questo trasferimento non è più necessario")
     amt = p["amount"] if amount is None else amount
     if amt <= 0 or amt > p["amount"]:
         raise DomainError("importo non valido")
@@ -325,3 +336,49 @@ def cancel_transfer(db: Session, bt: BankTransfer, reason: str) -> None:
         L.reverse(db, bt.ledger_tx_id, clock.today(), f"Annullato trasferimento: {reason}")
     bt.status = "annullato"
     L.audit(db, "cancel", "bank_transfer", bt.id, motivo=reason)
+
+
+RESERVE_HORIZON_DAYS = 92
+
+
+def reserve_plan(db: Session, closure: WeeklyClosure, cells: dict | None = None) -> list[tuple[str, str, int, str]]:
+    """Quanto dei fondi non assegnati serve per coprire per intero le scadenze dei prossimi 3 mesi.
+
+    Restituisce (conto, salvadanaio, importo, descrizione), in ordine di scadenza."""
+    cells = cells if cells is not None else L.cells(db)
+    sts, _, _ = OB.statuses(db, closure.week_end, cells)
+    pool = {a: v for (a, e), v in cells.items() if e == L.RISERVA and v > 0}
+    horizon = closure.week_end + timedelta(days=RESERVE_HORIZON_DAYS)
+    out = []
+    for st in sorted(sts, key=lambda x: (x.obligation.due, x.obligation.rank)):
+        o = st.obligation
+        if st.residual <= 0 or o.due > horizon or o.kind == "commissione":
+            continue
+        need = st.residual
+        for acct in sorted(pool, key=lambda a: -pool[a]):
+            take = min(need, pool[acct])
+            if take <= 0:
+                continue
+            out.append((acct, o.envelope, take, o.name))
+            pool[acct] -= take
+            need -= take
+            if not need:
+                break
+    return out
+
+
+def use_reserve(db: Session, closure: WeeklyClosure) -> int:
+    """Copre per intero le scadenze dei prossimi 3 mesi con i fondi non assegnati.
+
+    È una scelta esplicita dell'utente: sposta solo denaro professionale già presente (RISERVA),
+    non tocca mai risparmi o disponibilità personale."""
+    from . import payments as PY
+    if closure.status == "chiusa":
+        raise DomainError("settimana già chiusa")
+    OB.regenerate(db, clock.today())
+    moved = 0
+    for acct, env, amount, name in reserve_plan(db, closure):
+        PY.reassign(db, when=clock.today(), account_code=acct, from_env=L.RISERVA, to_env=env,
+                    amount=amount, reason=f"copertura {name} con fondi non assegnati")
+        moved += amount
+    return moved

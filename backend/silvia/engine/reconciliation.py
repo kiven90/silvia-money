@@ -32,10 +32,10 @@ def reconcile(theoretical: dict[str, int], declared: dict[str, int],
         if diff != 0:
             for a, b, amt in pending:
                 if a == acct and -diff == amt:
-                    chk.hints.append(f"Hai forse gia' fatto il trasferimento verso {account_names.get(b, b)} "
+                    chk.hints.append(f"Hai forse già fatto il trasferimento verso {account_names.get(b, b)} "
                                      "senza confermarlo?")
                 if b == acct and diff == amt:
-                    chk.hints.append(f"Hai forse gia' ricevuto il trasferimento da {account_names.get(a, a)} "
+                    chk.hints.append(f"Hai forse già ricevuto il trasferimento da {account_names.get(a, a)} "
                                      "senza confermarlo?")
             if diff < 0:
                 if acct == cash_account:

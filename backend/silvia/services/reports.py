@@ -90,7 +90,10 @@ def assistant(db: Session, today: date, env: dict, sts, plan, open_s) -> list[di
     """Suggerimenti in linguaggio naturale da regole deterministiche (senza nomi dei pazienti)."""
     msgs: list[dict] = []
     if today.weekday() == 6:
-        msgs.append({"tone": "info", "text": "E' domenica: bastano pochi minuti per chiudere la settimana."})
+        from ..models import WeeklyClosure
+        cur = db.scalar(select(WeeklyClosure).where(WeeklyClosure.week_start == week_start(today)))
+        if not cur or cur.status != "chiusa":
+            msgs.append({"tone": "info", "text": "È domenica: bastano pochi minuti per chiudere la settimana."})
     last_ws = week_start(today) - timedelta(days=7)
     last_week_due = sum(s.total - s.collected for s in open_s if last_ws <= s.date <= last_ws + timedelta(days=6))
     if last_week_due:
@@ -112,14 +115,14 @@ def assistant(db: Session, today: date, env: dict, sts, plan, open_s) -> list[di
     if comm:
         tot = sum(s.obligation.open_amount for s in comm)
         msgs.append({"tone": "info", "text": f"Devi consegnare {fmt_eur(tot)} al centro entro il {fmt_it(min(s.obligation.due for s in comm))}."})
-    # scadenza piu' vicina non coperta
+    # scadenza più vicina non coperta
     prof = [s for s in sts if s.residual > 0 and s.obligation.kind != "commissione"
             and s.obligation.due <= today + timedelta(days=120)]
     if prof:
         s = min(prof, key=lambda s: s.obligation.due)
         msgs.append({"tone": "warn" if s.risk in ("rischio", "scaduta") else "info",
                      "text": f"Ti mancano {fmt_eur(s.residual)} per completare l'accantonamento di "
-                             f"{s.obligation.name.lower()} (scadenza {fmt_it(s.obligation.due)})."})
+                             f"«{s.obligation.name}» (scadenza {fmt_it(s.obligation.due)})."})
     elif sts:
         msgs.append({"tone": "ok", "text": "Le prossime scadenze sono coperte."})
     sella = sum(t["amount"] for t in plan if t["to"] == "SELLA")
@@ -367,7 +370,7 @@ def reconciliation_check(db: Session, declared: dict[str, int], when: date) -> d
         if a.kind in ("external", "family"):
             continue
         theo[code] = bal.get(code, 0)
-    # se il Progetto e' incluso nel saldo mostrato dalla banca, confronta il totale
+    # se il Progetto è incluso nel saldo mostrato dalla banca, confronta il totale
     for code, a in accounts.items():
         if a.parent_id and a.included_in_parent:
             parent = next(c for c, x in accounts.items() if x.id == a.parent_id)

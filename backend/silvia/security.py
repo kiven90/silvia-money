@@ -62,7 +62,7 @@ def login(db: Session, request: Request, response: Response, username: str, pass
         _ip_failures.setdefault(ip, []).append(now)
         raise generic
     if user.locked_until and user.locked_until > now:
-        raise HTTPException(429, "Accesso temporaneamente bloccato per troppi tentativi. Riprova piu' tardi.")
+        raise HTTPException(429, "Accesso temporaneamente bloccato per troppi tentativi. Riprova più tardi.")
     try:
         ph.verify(user.password_hash, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
@@ -138,7 +138,7 @@ def setup_code() -> str:
 
 def create_first_user(db: Session, username: str, password: str, code: str) -> None:
     if users_exist(db):
-        raise HTTPException(403, "Configurazione gia' completata.")
+        raise HTTPException(403, "Configurazione già completata.")
     if not secrets.compare_digest(code.strip().upper(), setup_code().upper()):
         raise HTTPException(403, "Codice di attivazione non valido.")
     if not username.strip():
@@ -155,7 +155,7 @@ def change_password(db: Session, user_id: int, old: str, new: str) -> None:
     try:
         ph.verify(user.password_hash, old)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
-        raise HTTPException(400, "La password attuale non e' corretta.")
+        raise HTTPException(400, "La password attuale non è corretta.")
     user.password_hash = hash_password(new)
     db.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
     db.commit()

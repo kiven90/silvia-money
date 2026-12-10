@@ -14,3 +14,6 @@ node_modules/
 frontend/dist/
 e2e/output/
 .venv/
+e2e/state.json
+e2e/shots/
+e2e/vp/

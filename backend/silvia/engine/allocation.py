@@ -4,7 +4,7 @@ Funzioni pure, senza dipendenze dal database o dal frontend.
 
 Concetti:
 - Obligation: un'uscita futura (rata, affitto, imposta, contributo, commissione).
-- Ogni salvadanaio (envelope) copre una o piu' obbligazioni; i fondi del
+- Ogni salvadanaio (envelope) copre una o più obbligazioni; i fondi del
   salvadanaio sono assegnati alle obbligazioni in ordine di scadenza.
 - Fabbisogno residuo = max(0, importo - pagato - accantonato).
 - Quota settimanale = residuo / chiusure disponibili prima della scadenza.
@@ -51,7 +51,7 @@ class Obligation:
     paid: int
     funding_start: date
     kind: str = KIND_EXPENSE
-    rank: int = 5  # priorita' configurata (1 = massima)
+    rank: int = 5  # priorità configurata (1 = massima)
 
     @property
     def open_amount(self) -> int:
@@ -141,13 +141,13 @@ def build_requirements(statuses: list[ObligationStatus],
                        accrual_targets: dict[str, int],
                        envelope_balances: dict[str, int],
                        accrued_this_week: dict[str, int] | None = None) -> list[Requirement]:
-    """Trasforma lo stato delle obbligazioni in fabbisogni per priorita'.
+    """Trasforma lo stato delle obbligazioni in fabbisogni per priorità.
 
-    Per tasse ed ENPAP il fabbisogno della settimana e' il MAGGIORE tra
+    Per tasse ed ENPAP il fabbisogno della settimana è il MAGGIORE tra
     (a) le quote delle scadenze e (b) il debito maturato non ancora accantonato:
     le due misure descrivono lo stesso debito e non vanno sommate.
     L'integrativo maturato sugli incassi della settimana viene riclassificato
-    in priorita' 2, senza aggiungere importi.
+    in priorità 2, senza aggiungere importi.
     """
     accrued_this_week = accrued_this_week or {}
     reqs: list[Requirement] = []
@@ -171,7 +171,7 @@ def build_requirements(statuses: list[ObligationStatus],
         if extra > 0:
             reqs.append(Requirement(env, None, P_REGULAR, extra,
                                     "Debito maturato sugli incassi", None, 3))
-    # riclassifica l'integrativo maturato della settimana in priorita' 2
+    # riclassifica l'integrativo maturato della settimana in priorità 2
     out: list[Requirement] = []
     for env, amount in sorted(accrued_this_week.items()):
         left = amount
@@ -243,9 +243,9 @@ ENV_CASA, ENV_RISPARMI, ENV_LIBERO = "CASA", "RISPARMI", "LIBERO"
 def allocate(available: int, requirements: list[Requirement], rule: DistributionRule,
              advance_targets: list[tuple[str, int, str]] | None = None,
              advance_cap_bp: int = 5000) -> AllocationResult:
-    """Alloca la liquidita' disponibile secondo priorita'.
+    """Alloca la liquidità disponibile secondo priorità.
 
-    - `available`: denaro incassato e non ancora allocato (puo' essere 0).
+    - `available`: denaro incassato e non ancora allocato (può essere 0).
     - `advance_targets`: anticipi suggeriti dalla previsione (envelope, importo, motivo);
       usati solo dopo aver coperto tutti i fabbisogni, entro `advance_cap_bp` del netto.
     Il netto viene distribuito SOLO se tutti i fabbisogni sono coperti.
@@ -313,5 +313,5 @@ def assign_cells(pool_cells: dict[str, int], allocations: list[tuple[str, int]],
                 left -= take
                 out.append((acct, env, take))
         if left:
-            raise ValueError("liquidita' insufficiente per l'assegnazione ai conti")
+            raise ValueError("liquidità insufficiente per l'assegnazione ai conti")
     return out

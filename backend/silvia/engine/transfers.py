@@ -1,6 +1,6 @@
 """Pianificazione dei trasferimenti bancari (specifica par. 14-15).
 
-Il piano e' sempre DERIVATO dalla posizione corrente (celle conto x salvadanaio):
+Il piano è sempre DERIVATO dalla posizione corrente (celle conto x salvadanaio):
 un trasferimento non confermato riappare la settimana successiva per il solo
 importo ancora mancante, uno confermato non viene mai riproposto.
 """
@@ -13,7 +13,7 @@ Cell = tuple[str, str]  # (account, envelope)
 
 @dataclass(frozen=True)
 class EnvelopeTarget:
-    accepted: list[str]          # conti dove il salvadanaio puo' stare, in ordine di preferenza
+    accepted: list[str]          # conti dove il salvadanaio può stare, in ordine di preferenza
     stay: bool = False           # True: nessuno spostamento (es. "Da distribuire")
     cash_account: str | None = None
     cash_needed: int = 0         # contanti da avere pronti (es. compensi al centro in scadenza)
@@ -38,7 +38,7 @@ def desired_cells(cells: dict[Cell, int], env: str, t: EnvelopeTarget) -> dict[s
         c = min(left, t.cash_needed)
         desired[t.cash_account] = c
         left -= c
-    # mantieni dove gia' si trova, se il conto e' ammesso
+    # mantieni dove già si trova, se il conto è ammesso
     for a in t.accepted:
         if left == 0:
             break
@@ -106,7 +106,7 @@ def plan_transfers(cells: dict[Cell, int], targets: dict[str, EnvelopeTarget],
 
 
 def apply_partial(t: PlannedTransfer, amount: int, env_order: list[str]) -> dict[str, int]:
-    """Ripartisce una conferma parziale sulle voci, in ordine di priorita' dei salvadanai."""
+    """Ripartisce una conferma parziale sulle voci, in ordine di priorità dei salvadanai."""
     if amount >= t.amount:
         return dict(t.breakdown)
     pos = {e: i for i, e in enumerate(env_order)}

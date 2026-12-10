@@ -1,0 +1,37 @@
+import sys
+from playwright.sync_api import sync_playwright
+B='http://127.0.0.1:8000'
+errs=[]
+with sync_playwright() as p:
+    b=p.chromium.launch()
+    ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True,locale='it-IT')
+    pg=ctx.new_page()
+    pg.on('console',lambda m: errs.append(m.text) if m.type=='error' else None)
+    pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.goto(B); pg.wait_for_selector('text=Crea accesso')
+    pg.screenshot(path='shots/01-primo-accesso.png')
+    pg.fill('#code','prova-setup-123'); pg.fill('#u','silvia'); pg.fill('#p','password-di-prova-1')
+    pg.click('text=Crea accesso')
+    pg.wait_for_selector('text=passo 1 di 7')
+    pg.fill('#py','2023'); pg.fill('#en','2023-03-01')
+    pg.screenshot(path='shots/02-onboarding-profilo.png',full_page=True)
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 2 di 7')
+    pg.fill('[id="2025income"]','24.000'); pg.fill('[id="2026income"]','31.500')
+    pg.screenshot(path='shots/03-onboarding-storico.png',full_page=True)
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 3 di 7')
+    pg.fill('#bSELLA','4.200'); pg.fill('#bILLIMITY','1.850'); pg.fill('#bPROGETTO','6.000'); pg.fill('#bCONTANTI','120')
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 4 di 7')
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 5 di 7')
+    for n,d in [('Studio Luce Ostia',5),('Studio Integra Ostia',5),('Studio Luce Roma',10),('MioDottore',1)]:
+        pg.fill(f'[id="d{n}"]',str(d))
+    pg.fill('#sd','15')
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 6 di 7')
+    pg.screenshot(path='shots/04-onboarding-prestazioni.png',full_page=True)
+    pg.click('text=Salva e continua'); pg.wait_for_selector('text=passo 7 di 7')
+    pg.click('text=Salva'); pg.wait_for_selector('text=Ecco come funziona')
+    pg.screenshot(path='shots/05-onboarding-riepilogo.png',full_page=True)
+    pg.click('text=Inizia'); pg.wait_for_timeout(1500)
+    pg.screenshot(path='shots/06-home-iniziale.png',full_page=True)
+    ctx.storage_state(path='state.json')
+    print('URL',pg.url); print('ERR',errs)
+    b.close()

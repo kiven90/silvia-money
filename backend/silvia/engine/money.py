@@ -71,7 +71,7 @@ def fmt_eur(cents: int, symbol: bool = True) -> str:
 def split_by_bp(total: int, shares_bp: list[int]) -> list[int]:
     """Ripartisce `total` secondo percentuali (somma 10000 bp).
 
-    Ogni quota tranne l'ultima e' arrotondata half-up; l'ultima riceve il
+    Ogni quota tranne l'ultima è arrotondata half-up; l'ultima riceve il
     residuo, cosi' la somma coincide sempre esattamente con `total`.
     Esempio specifica: 316,38 con 25/20/55 -> 79,10 / 63,28 / 174,00.
     """
