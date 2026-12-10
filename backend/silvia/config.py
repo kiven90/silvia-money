@@ -32,7 +32,7 @@ def load() -> Settings:
         database_url=db,
         backup_dir=backup,
         backup_passphrase=os.environ.get("SILVIA_BACKUP_PASSPHRASE") or None,
-        secure_cookies=os.environ.get("SILVIA_SECURE_COOKIES", "0") == "1",
+        secure_cookies=os.environ.get("SILVIA_SECURE_COOKIES", "0").strip().lower() in ("1", "true", "yes", "si", "sì"),
         session_hours=int(os.environ.get("SILVIA_SESSION_HOURS", "336")),
         static_dir=Path(static) if static else (default_static if default_static.exists() else None),
         setup_code=os.environ.get("SILVIA_SETUP_CODE") or None,

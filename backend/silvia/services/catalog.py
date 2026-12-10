@@ -65,7 +65,7 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "forfettario_threshold": 8500000,
     "forfettario_exit_threshold": 10000000,
     "enpap_installments": 1,
-    "auto_backup_days": 7,
+    "auto_backup_days": 1,
     "backup_keep": 10,
     "profile": {"piva_year": None, "regime": "forfettario", "rate_bp": 500, "ateco": None,
                 "enpap_enrollment": None, "enpap_reduction": "nessuna", "rate_5_until": None},

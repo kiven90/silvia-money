@@ -1,0 +1,17 @@
+# Avvio: docker compose up -d   ->  http://127.0.0.1:8000
+# La porta è legata solo a 127.0.0.1: l'app NON è esposta su Internet.
+# Per lo smartphone usare una VPN privata (es. Tailscale): vedi docs/DEPLOYMENT.md.
+services:
+  silvia:
+    build: .
+    image: silvia-money:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      # Obbligatoria per backup cifrati: scegline una lunga e conservala fuori dal computer.
+      SILVIA_BACKUP_PASSPHRASE: ${SILVIA_BACKUP_PASSPHRASE:?imposta SILVIA_BACKUP_PASSPHRASE nel file .env}
+      # true quando l'app è servita in HTTPS (es. tramite Tailscale Serve)
+      SILVIA_SECURE_COOKIES: ${SILVIA_SECURE_COOKIES:-false}
