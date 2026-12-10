@@ -174,7 +174,7 @@ def run_forecast(start: date, months: int, sources: list[IncomeSource], receivab
         for r in rows:
             r.outflows += scenario.extra_monthly_costs
     buffer = professional_funds
-    res = ForecastResult(scenario.key)
+    res = ForecastResult(scenario.key, months=rows)
     for i, r in enumerate(rows):
         buffer += r.receipts - r.outflows - r.commissions - r.tax_reserve
         if buffer < 0:

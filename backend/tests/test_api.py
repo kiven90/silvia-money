@@ -102,6 +102,7 @@ def test_full_week_via_api(client):
     assert client.get("/api/reports/kpis?year=2027").status_code == 200
     fc = client.get("/api/reports/forecast?months=12").json()
     assert set(fc["scenarios"]) == {"prudenziale", "base", "ottimistico"}
+    assert len(fc["scenarios"]["base"]["months"]) == 12  # regressione: i mesi devono essere restituiti
     sim = client.post("/api/reports/simulate", json={"rate_increase_pct": 10}).json()
     assert sim["simulated"]["total_receipts"] >= sim["base"]["total_receipts"]
     assert client.get("/api/reports/breakeven").json()["sessions_full"] > 0

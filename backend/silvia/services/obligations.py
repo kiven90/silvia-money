@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import clock
 from ..engine import allocation as al
 from ..engine.dates import add_months, safe_date
 from ..models import (ExpenseObligation, ExpensePayment, ExpensePaymentItem, RecurringExpense, SavingsContainer)
@@ -166,7 +167,7 @@ def add_manual_obligation(db: Session, *, name: str, envelope_code: str, due: da
     env = db.scalar(select(SavingsContainer).where(SavingsContainer.code == envelope_code))
     n = db.scalar(select(func.count(ExpenseObligation.id))) or 0
     o = ExpenseObligation(source_key=f"manual:{n + 1}:{due.isoformat()}:{name[:30]}", kind=kind, name=name,
-                          envelope_id=env.id, due_date=due, funding_start=funding_start or min(due, date.today()),
+                          envelope_id=env.id, due_date=due, funding_start=funding_start or min(due, clock.today()),
                           estimated_amount=amount, priority=priority, reliability="confermato")
     db.add(o)
     db.flush()
