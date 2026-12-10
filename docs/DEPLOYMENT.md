@@ -52,3 +52,19 @@ raggiungibile da Internet.
 ```bash
 git pull && docker compose up -d --build   # le migrazioni del database si applicano all'avvio
 ```
+
+## Versione online (artifact su Claude)
+
+In alternativa all'installazione in casa, la stessa app gira come artifact su claude.ai:
+il backend Python viene eseguito nel browser con Pyodide e il database SQLite viene salvato,
+a pezzi da 150 KB, nello spazio dati dell'artifact (visibile solo a chi ha accesso all'artifact).
+
+- Costruzione: `artifact/build.sh` (crea `artifact/dist`), poi pubblicazione dei file di `dist`.
+- Niente login: l'accesso è quello di claude.ai. L'artifact nasce privato; per farlo usare a un'altra
+  persona va condiviso dal menu Condividi dell'artifact.
+- Due dispositivi: prima di salvare l'app controlla che nessun altro abbia salvato nel frattempo;
+  in caso di conflitto tiene i dati salvati per ultimi dall'altro dispositivo e lo segnala.
+- Copia di sicurezza: Impostazioni → Backup ed esportazioni → "Scarica copia completa" (file .sqlite,
+  contiene i nomi). La stessa copia si può ripristinare online o usare nella versione da installare.
+- Privacy: in questa versione i nomi dei pazienti sono salvati sui server di Anthropic. Usare gli alias
+  o "Nascondi i nomi" se si preferisce non salvarli.

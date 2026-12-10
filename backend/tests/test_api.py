@@ -171,3 +171,18 @@ def test_onboarding_flow(client):
     assert r.status_code == 400
     client.put("/api/onboarding/7", json={"casa_bp": 3000, "risparmi_bp": 2000, "libero_bp": 5000})
     assert client.post("/api/onboarding/complete").json()["completed"] is True
+
+
+def test_home_every_weekday(client):
+    """La Home deve rispondere in ogni giorno della settimana (regressione: errore nei giorni feriali)."""
+    from datetime import date, timedelta
+
+    from silvia import clock
+    login(client)
+    try:
+        for i in range(7):
+            clock.set_today(date(2027, 1, 4) + timedelta(days=i))
+            r = client.get("/api/home")
+            assert r.status_code == 200, (i, r.text)
+    finally:
+        clock.set_today(None)

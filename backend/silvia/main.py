@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -24,7 +25,7 @@ def run_migrations() -> None:
     from alembic.config import Config
     here = Path(__file__).resolve().parent.parent
     cfg = Config(str(here / "alembic.ini"))
-    cfg.set_main_option("script_location", str(here / "alembic"))
+    cfg.set_main_option("script_location", os.environ.get("SILVIA_ALEMBIC_DIR") or str(here / "alembic"))
     cfg.set_main_option("sqlalchemy.url", settings.database_url)
     command.upgrade(cfg, "head")
 

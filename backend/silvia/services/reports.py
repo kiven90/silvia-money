@@ -90,7 +90,6 @@ def assistant(db: Session, today: date, env: dict, sts, plan, open_s) -> list[di
     """Suggerimenti in linguaggio naturale da regole deterministiche (senza nomi dei pazienti)."""
     msgs: list[dict] = []
     if today.weekday() == 6:
-        from ..models import WeeklyClosure
         cur = db.scalar(select(WeeklyClosure).where(WeeklyClosure.week_start == week_start(today)))
         if not cur or cur.status != "chiusa":
             msgs.append({"tone": "info", "text": "È domenica: bastano pochi minuti per chiudere la settimana."})

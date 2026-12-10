@@ -1,8 +1,9 @@
+import { EMBEDDED, ls } from "../env";
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, ChevronRight, Database, FileText, Landmark, ListChecks, LogOut, Percent, Scale, Shield, Stethoscope, Users, Wallet, CalendarClock, BookOpen, History, Sparkles } from "lucide-react";
 import { api, download } from "../api";
-import { Badge, Card, Disclosure, Empty, Field, Money, MoneyInput, Notice, PageHeader, Segmented, Sheet, Spinner, Toggle, cx, toast } from "../components/ui";
+import { askConfirm, Badge, Card, Disclosure, Empty, Field, Money, MoneyInput, Notice, PageHeader, Segmented, Sheet, Spinner, Toggle, cx, toast } from "../components/ui";
 import { eur, fmtDate, monthName, pct } from "../format";
 import { useBoot, useLoad } from "../store";
 import type { Patient, ServiceType } from "../types";
@@ -122,7 +123,7 @@ function PatientSheet({ p, onClose, onDone }: { p: Partial<Patient> | null; onCl
     } catch (e: any) { toast(e.message, "danger"); }
   }
   async function anonymize() {
-    if (!confirm("Sostituire il nome con un codice? I dati economici restano per gli obblighi di conservazione.")) return;
+    if (!(await askConfirm("Sostituire il nome con un codice? I dati economici restano per gli obblighi di conservazione.", true))) return;
     await api.post(`/patients/${p!.id}/anonymize`);
     await onDone();
   }
@@ -493,7 +494,41 @@ function Regulatory() {
 }
 
 /* ---- Dati ---- */
+function EmbeddedData() {
+  const [busy, setBusy] = useState(false);
+  const year = new Date().getFullYear();
+  const st = window.silvia?.syncState();
+  return (
+    <>
+      <Card>
+        <h2 className="h2 mb-2">Dove sono i dati</h2>
+        <p className="text-sm muted">I dati sono salvati nello spazio dati di questa app su Claude e li vedi da tutti i dispositivi con cui apri l'app. {st?.lastSaved ? `Ultimo salvataggio: ${new Date(st.lastSaved).toLocaleString("it-IT")}.` : ""}</p>
+        {st?.error && <div className="mt-2"><Notice tone="danger">{st.error}</Notice></div>}
+      </Card>
+      <Card>
+        <h2 className="h2 mb-2">Copia completa</h2>
+        <p className="text-sm muted mb-3">Scarica ogni tanto una copia completa (contiene i nomi dei pazienti: conservala in un posto sicuro). Con la stessa copia puoi ripristinare tutto o passare alla versione da installare sul computer.</p>
+        <button className="btn-primary w-full" disabled={busy} onClick={async () => { setBusy(true); try { await window.silvia!.exportDb(); } catch (e: any) { toast(e.message || "Download non riuscito", "danger"); } finally { setBusy(false); } }}>Scarica copia completa</button>
+        <label className="btn-ghost w-full mt-2 cursor-pointer">Ripristina da una copia<input type="file" accept=".sqlite,.db" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; if (!(await askConfirm("Sostituire tutti i dati attuali con quelli della copia? Ti conviene scaricare prima una copia dello stato attuale.", true))) return; try { await window.silvia!.importDb(f); } catch (err: any) { toast(err.message || "Copia non valida", "danger"); } }} /></label>
+      </Card>
+      <Card>
+        <h2 className="h2 mb-2">Esportazioni</h2>
+        <div className="grid gap-2">
+          <button className="btn-secondary" onClick={() => download(`/export/commercialista/${year}`, `riepilogo-commercialista-${year}.json`).catch((e) => toast(e.message, "danger"))}>Riepilogo {year} per il commercialista</button>
+          <button className="btn-secondary" onClick={() => download(`/export/commercialista/${year - 1}`, `riepilogo-commercialista-${year - 1}.json`).catch((e) => toast(e.message, "danger"))}>Riepilogo {year - 1} per il commercialista</button>
+          <button className="btn-secondary" onClick={() => download("/export/csv", "silvia-money-csv.zip").catch((e) => toast(e.message, "danger"))}>CSV (senza nomi)</button>
+        </div>
+      </Card>
+    </>
+  );
+}
+
 function Data() {
+  if (EMBEDDED) return <EmbeddedData />;
+  return <ServerData />;
+}
+
+function ServerData() {
   const { data, reload } = useLoad<any[]>("/backups");
   const [busy, setBusy] = useState(false);
   const year = new Date().getFullYear();
@@ -515,7 +550,7 @@ function Data() {
               <div className="flex gap-2 mt-2 flex-wrap">
                 <button className="btn-secondary !min-h-[40px]" onClick={() => run(() => api.post(`/backups/${b.name}/verify`), "Backup integro")}>Verifica</button>
                 <button className="btn-secondary !min-h-[40px]" onClick={() => download(`/backups/${b.name}/download`, b.name)}>Scarica</button>
-                <button className="btn-danger !min-h-[40px]" onClick={() => confirm("Ripristinare questo backup? Prima salvo automaticamente lo stato attuale.") && run(async () => { await api.post(`/backups/${b.name}/restore`, { confirm: true }); location.reload(); }, "Ripristinato")}>Ripristina</button>
+                <button className="btn-danger !min-h-[40px]" onClick={async () => (await askConfirm("Ripristinare questo backup? Prima salvo automaticamente lo stato attuale.", true)) && run(async () => { await api.post(`/backups/${b.name}/restore`, { confirm: true }); location.reload(); }, "Ripristinato")}>Ripristina</button>
               </div>
             </li>
           ))}
@@ -528,7 +563,7 @@ function Data() {
           <button className="btn-secondary" onClick={() => download(`/export/commercialista/${year}`, `riepilogo-commercialista-${year}.json`)}>Riepilogo {year} per il commercialista</button>
           <button className="btn-secondary" onClick={() => download(`/export/commercialista/${year - 1}`, `riepilogo-commercialista-${year - 1}.json`)}>Riepilogo {year - 1} per il commercialista</button>
           <button className="btn-secondary" onClick={() => download("/export/csv", "silvia-money-csv.zip")}>CSV (senza nomi)</button>
-          <button className="btn-ghost" onClick={() => confirm("L'esportazione completa contiene i nominativi dei pazienti. Continuare?") && download("/export/json?confirm=true", "silvia-money-export.json")}>Esportazione completa JSON (con nomi)</button>
+          <button className="btn-ghost" onClick={async () => (await askConfirm("L'esportazione completa contiene i nominativi dei pazienti. Continuare?")) && download("/export/json?confirm=true", "silvia-money-export.json")}>Esportazione completa JSON (con nomi)</button>
         </div>
       </Card>
     </>
@@ -545,16 +580,17 @@ function Security() {
     <>
       <Card>
         <Toggle checked={hideNames} onChange={setHideNames} label="Nascondi i nomi dei pazienti" description="Mostra solo codici o iniziali su questo dispositivo." />
-        <Toggle checked={dark} onChange={(v) => { setDark(v); document.documentElement.classList.toggle("dark", v); localStorage.setItem("silvia.theme", v ? "dark" : "light"); }} label="Tema scuro" />
-        <Toggle checked={Notification?.permission === "granted"} onChange={async () => { if ("Notification" in window) { const r = await Notification.requestPermission(); toast(r === "granted" ? "Promemoria attivati" : "Permesso negato", r === "granted" ? "ok" : "danger"); } }} label="Promemoria sul dispositivo" description="Mai con i nomi dei pazienti." />
+        <Toggle checked={dark} onChange={(v) => { setDark(v); document.documentElement.classList.toggle("dark", v); ls.set("silvia.theme", v ? "dark" : "light"); }} label="Tema scuro" />
+        {!EMBEDDED && typeof Notification !== "undefined" && <Toggle checked={Notification.permission === "granted"} onChange={async () => { if ("Notification" in window) { const r = await Notification.requestPermission(); toast(r === "granted" ? "Promemoria attivati" : "Permesso negato", r === "granted" ? "ok" : "danger"); } }} label="Promemoria sul dispositivo" description="Mai con i nomi dei pazienti." />}
       </Card>
-      <Card>
+      {!EMBEDDED && <><Card>
         <h2 className="h2 mb-2">Cambia password</h2>
         <Field label="Password attuale" id="op"><input id="op" type="password" className="input" value={old} onChange={(e) => setOld(e.target.value)} autoComplete="current-password" /></Field>
         <Field label="Nuova password" id="np" hint="Almeno 10 caratteri."><input id="np" type="password" className="input" value={nw} onChange={(e) => setNw(e.target.value)} autoComplete="new-password" /></Field>
         <button className="btn-primary w-full" disabled={nw.length < 10} onClick={async () => { try { await api.post("/auth/password", { old, new: nw }); toast("Password cambiata: accedi di nuovo"); location.reload(); } catch (e: any) { toast(e.message, "danger"); } }}>Cambia password</button>
       </Card>
-      <button className="btn-ghost w-full" onClick={async () => { await api.post("/auth/logout"); location.reload(); }}><LogOut className="h-5 w-5" /> Esci</button>
+      <button className="btn-ghost w-full" onClick={async () => { await api.post("/auth/logout"); location.reload(); }}><LogOut className="h-5 w-5" /> Esci</button></>}
+      {EMBEDDED && <p className="text-sm muted px-1">L'accesso è gestito da Claude: l'app è visibile solo alle persone con cui la condividi.</p>}
     </>
   );
 }

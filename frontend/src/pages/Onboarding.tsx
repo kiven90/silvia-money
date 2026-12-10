@@ -34,7 +34,7 @@ export default function Onboarding() {
   async function finish() {
     await api.post("/onboarding/complete");
     await reload();
-    window.location.href = "/";
+    nav("/", { replace: true });
   }
   if (final) return <Summary onDone={finish} missing={state.missing} />;
   const set = (k: string, v: any) => setData((d) => ({ ...d, [k]: v }));

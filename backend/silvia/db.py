@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
+import os
+
 from .config import settings
 
 _engine = None
@@ -17,13 +19,16 @@ def init_engine(url: str | None = None):
     kwargs = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+        if os.environ.get("SILVIA_EMBEDDED"):
+            from sqlalchemy.pool import StaticPool
+            kwargs["poolclass"] = StaticPool
     _engine = create_engine(url, future=True, **kwargs)
     if url.startswith("sqlite"):
         @event.listens_for(_engine, "connect")
         def _pragmas(conn, _):  # pragma: no cover - configurazione
             cur = conn.cursor()
             cur.execute("PRAGMA foreign_keys=ON")
-            cur.execute("PRAGMA journal_mode=WAL")
+            cur.execute(f"PRAGMA journal_mode={os.environ.get('SILVIA_JOURNAL', 'WAL')}")
             cur.execute("PRAGMA synchronous=FULL")
             cur.close()
     _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False, future=True)

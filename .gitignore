@@ -17,3 +17,5 @@ e2e/output/
 e2e/state.json
 e2e/shots/
 e2e/vp/
+artifact/wheels/
+artifact/dist/

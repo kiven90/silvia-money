@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Silvia Money</title>
+    <meta name="claude:search" content="App personale di gestione finanziaria per una libera professionista in regime forfettario. Si registrano sedute, incassi e spese; ogni settimana l'app mette da parte tasse, contributi e spese fisse e dice quanto si può spendere e quali bonifici fare. Interfaccia mobile con salvadanai, scadenze e previsioni, simile a un'app di budgeting." />
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+      #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#FBF8F3;color:#1D2827;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;z-index:100;text-align:center}
+      html.dark #boot{background:#0F1716;color:#F5F0E8}
+      #boot .logo{width:64px;height:64px;border-radius:18px;background:#24574E;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:30px}
+      #boot .track{width:min(320px,80vw);height:6px;border-radius:6px;background:#EAE2D5;overflow:hidden}
+      html.dark #boot .track{background:#2A3836}
+      #boot [data-bar]{height:100%;width:0;background:#2F6B60;transition:width .4s}
+      #boot.boot-error [data-bar]{background:#B42318}
+      #boot p{margin:0;max-width:36ch}
+      .sync-pill{position:fixed;left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));z-index:70;display:none;max-width:min(92vw,520px);padding:8px 14px;border-radius:999px;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+      .sync-on{display:block;background:#EFF6F3;color:#1C463F}
+      .sync-err{display:block;background:#B42318;color:#fff;cursor:pointer;border-radius:14px}
+      @media (prefers-reduced-motion:reduce){#boot [data-bar]{transition:none}}
+    </style>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+  </head>
+  <body class="bg-sand-50 text-ink-900 dark:bg-night-950 dark:text-sand-100">
+    <div id="boot" aria-live="polite">
+      <div class="logo" aria-hidden="true">€</div>
+      <strong>Silvia Money</strong>
+      <div class="track"><div data-bar></div></div>
+      <p data-msg>Avvio…</p>
+    </div>
+    <div id="root"></div>
+    <script src="./boot.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { BarChart3, CalendarCheck, Eye, EyeOff, Home, ListChecks, PiggyBank, Settings } from "lucide-react";
 import { useBoot } from "../store";
-import { cx } from "./ui";
+import { Logo, cx } from "./ui";
 
 const NAV = [
   { to: "/", label: "Home", icon: Home, end: true },
@@ -18,7 +18,7 @@ export default function Layout() {
     <div className="min-h-screen lg:flex">
       <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-sand-200 dark:border-night-700 px-4 py-6 sticky top-0 h-screen">
         <div className="flex items-center gap-2 px-2 mb-8">
-          <img src="/icon.svg" alt="" className="h-9 w-9" />
+          <Logo className="h-9 w-9" />
           <span className="text-lg font-bold">Silvia Money</span>
         </div>
         <button className="btn-primary w-full mb-6" onClick={() => nav("/chiusura")}>
@@ -40,7 +40,7 @@ export default function Layout() {
       </aside>
       <div className="flex-1 min-w-0">
         <div className="lg:hidden flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1">
-          <span className="flex items-center gap-2 font-bold"><img src="/icon.svg" alt="" className="h-7 w-7" />Silvia Money</span>
+          <span className="flex items-center gap-2 font-bold"><Logo className="h-7 w-7" />Silvia Money</span>
           <button className="btn-ghost !min-h-[44px] !px-3" onClick={() => setHideNames(!hideNames)} aria-pressed={hideNames} aria-label={hideNames ? "Mostra i nomi" : "Nascondi i nomi"}>
             {hideNames ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>

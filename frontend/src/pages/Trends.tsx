@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { api } from "../api";
 import BarChart from "../components/BarChart";
-import { Card, Disclosure, Field, Money, Notice, PageHeader, Segmented, Spinner, StatTile, Toggle, toast } from "../components/ui";
+import { askConfirm, Card, Disclosure, Field, Money, Notice, PageHeader, Segmented, Spinner, StatTile, Toggle, toast } from "../components/ui";
 import { eur, fmtMonth, pct } from "../format";
 import { useBoot, useLoad } from "../store";
 
@@ -145,7 +145,7 @@ function Simulate() {
     try { setRes(await api.post("/reports/simulate?months=12", { ...sim, new_studio_monthly_cost: Math.round((sim.new_studio_monthly_cost || 0) * 100) })); } catch (e: any) { toast(e.message, "danger"); } finally { setBusy(false); }
   }
   async function apply(action: string, value: any) {
-    if (!confirm("Applicare davvero questa modifica ai dati reali?")) return;
+    if (!(await askConfirm("Applicare davvero questa modifica ai dati reali?"))) return;
     try { await api.post("/reports/simulate/apply", { action, value }); toast("Modifica applicata"); } catch (e: any) { toast(e.message, "danger"); }
   }
   const num = (k: string, label: string, hint?: string) => (

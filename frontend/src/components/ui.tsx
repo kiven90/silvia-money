@@ -242,3 +242,44 @@ export function Toaster() {
     </div>
   );
 }
+
+/* ---- Dialoghi in pagina (al posto di confirm/prompt, bloccati in alcuni contesti come gli artifact) ---- */
+type DialogReq = { kind: "confirm" | "text"; message: string; resolve: (v: any) => void; danger?: boolean };
+let dialogFn: ((d: DialogReq) => void) | null = null;
+export function askConfirm(message: string, danger = false): Promise<boolean> {
+  return new Promise((resolve) => (dialogFn ? dialogFn({ kind: "confirm", message, resolve, danger }) : resolve(false)));
+}
+export function askText(message: string): Promise<string | null> {
+  return new Promise((resolve) => (dialogFn ? dialogFn({ kind: "text", message, resolve }) : resolve(null)));
+}
+export function Dialogs() {
+  const [d, setD] = useState<DialogReq | null>(null);
+  const [text, setText] = useState("");
+  useEffect(() => {
+    dialogFn = (x) => { setText(""); setD(x); };
+    return () => { dialogFn = null; };
+  }, []);
+  if (!d) return null;
+  const close = (v: any) => { d.resolve(v); setD(null); };
+  return (
+    <Sheet open onClose={() => close(d.kind === "confirm" ? false : null)} title={d.kind === "confirm" ? "Confermi?" : d.message}
+      footer={<div className="flex gap-2">
+        <button className="btn-ghost flex-1" data-close onClick={() => close(d.kind === "confirm" ? false : null)}>Annulla</button>
+        <button className={cx(d.danger ? "btn-danger" : "btn-primary", "flex-1")} disabled={d.kind === "text" && !text.trim()} onClick={() => close(d.kind === "confirm" ? true : text.trim())}>{d.kind === "confirm" ? "Conferma" : "OK"}</button>
+      </div>}>
+      {d.kind === "confirm" ? <p>{d.message}</p> : <input className="input" value={text} onChange={(e) => setText(e.target.value)} aria-label={d.message} />}
+    </Sheet>
+  );
+}
+
+/** Logo inline (funziona anche dove i file esterni non si caricano, come negli artifact). */
+export function Logo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
+      <rect width="512" height="512" rx="112" fill="#24574E" />
+      <circle cx="256" cy="268" r="150" fill="#FBF8F3" />
+      <path d="M256 168c-34 0-62 21-62 50 0 62 118 38 118 96 0 29-27 50-62 50-30 0-55-15-62-38" fill="none" stroke="#24574E" strokeWidth="30" strokeLinecap="round" />
+      <path d="M256 140v36M256 360v36" stroke="#24574E" strokeWidth="30" strokeLinecap="round" />
+    </svg>
+  );
+}

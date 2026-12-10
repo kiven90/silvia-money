@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { api } from "../api";
-import { Badge, Card, Empty, Field, Money, MoneyInput, PageHeader, Sheet, Spinner, cx, toast } from "../components/ui";
+import { askText, Badge, Card, Empty, Field, Money, MoneyInput, PageHeader, Sheet, Spinner, cx, toast } from "../components/ui";
 import { addDays, eur, fmtDate } from "../format";
 import { useBoot, useLoad } from "../store";
 import type { Session } from "../types";
@@ -190,7 +190,7 @@ function Payments({ start }: { start: string }) {
               </div>
               <div className="text-right shrink-0">
                 <Money cents={p.amount} className={p.voided ? "muted line-through" : ""} />
-                {!p.voided && <div><button className="text-sm text-danger-700 font-semibold min-h-[36px]" onClick={async () => { const r = prompt("Motivo dell'annullamento"); if (!r) return; try { await api.post(`/payments/${p.id}/void`, { reason: r }); reload(); } catch (e: any) { toast(e.message, "danger"); } }}>Annulla</button></div>}
+                {!p.voided && <div><button className="text-sm text-danger-700 font-semibold min-h-[36px]" onClick={async () => { const r = await askText("Motivo dell'annullamento"); if (!r) return; try { await api.post(`/payments/${p.id}/void`, { reason: r }); reload(); } catch (e: any) { toast(e.message, "danger"); } }}>Annulla</button></div>}
               </div>
             </li>
           ))}

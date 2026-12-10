@@ -1,3 +1,4 @@
+import { ls } from "./env";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Bootstrap, Patient } from "./types";
@@ -17,14 +18,14 @@ const C = createContext<Ctx | null>(null);
 
 export function BootProvider({ children, initial }: { children: ReactNode; initial: Bootstrap }) {
   const [boot, setBoot] = useState(initial);
-  const [hideNames, setHide] = useState<boolean>(() => localStorage.getItem("silvia.hideNames") === "1");
+  const [hideNames, setHide] = useState<boolean>(() => ls.get("silvia.hideNames") === "1");
   const reload = useCallback(async () => setBoot(await api.get<Bootstrap>("/bootstrap")), []);
   const setHideNames = (v: boolean) => {
-    localStorage.setItem("silvia.hideNames", v ? "1" : "0");
+    ls.set("silvia.hideNames", v ? "1" : "0");
     setHide(v);
   };
   useEffect(() => {
-    const theme = localStorage.getItem("silvia.theme");
+    const theme = ls.get("silvia.theme");
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, []);
   const patientLabel: Ctx["patientLabel"] = (p) => {

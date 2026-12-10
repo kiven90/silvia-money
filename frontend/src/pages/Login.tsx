@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Lock } from "lucide-react";
 import { api, setCsrf } from "../api";
-import { Field, Notice } from "../components/ui";
+import { Field, Logo, Notice } from "../components/ui";
 
 export default function Login({ setup, onDone }: { setup: boolean; onDone: () => void }) {
   const [username, setUser] = useState("");
@@ -27,7 +27,7 @@ export default function Login({ setup, onDone }: { setup: boolean; onDone: () =>
     <div className="min-h-screen flex items-center justify-center px-4 py-10">
       <form onSubmit={submit} className="card w-full max-w-sm p-6" aria-labelledby="t">
         <div className="flex flex-col items-center mb-6">
-          <img src="/icon.svg" alt="" className="h-16 w-16 mb-3" />
+          <Logo className="h-16 w-16 mb-3" />
           <h1 id="t" className="h1">Silvia Money</h1>
           <p className="muted text-center mt-1">{setup ? "Crea il tuo accesso personale" : "Accedi per vedere le tue finanze"}</p>
         </div>

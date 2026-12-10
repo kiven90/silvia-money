@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { api, setCsrf } from "./api";
-import { Spinner, Toaster } from "./components/ui";
+import { Dialogs, Spinner, Toaster } from "./components/ui";
 import Layout from "./components/Layout";
-import { BootProvider } from "./store";
+import { BootProvider, useBoot } from "./store";
 import type { Bootstrap } from "./types";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
@@ -32,17 +32,19 @@ export default function App() {
     return () => window.removeEventListener("silvia:logout", out);
   }, [load]);
   if (auth.state === "loading") return <Spinner />;
-  if (auth.state === "anon") return <><Login setup={auth.setup} onDone={load} /><Toaster /></>;
+  if (auth.state === "anon") return <><Login setup={auth.setup} onDone={load} /><Toaster /><Dialogs /></>;
   return (
     <BootProvider initial={auth.boot}>
-      <Routed onboarded={auth.boot.onboarding.completed} />
+      <Routed />
       <Toaster />
+      <Dialogs />
     </BootProvider>
   );
 }
 
-function Routed({ onboarded }: { onboarded: boolean }) {
+function Routed() {
   const loc = useLocation();
+  const onboarded = useBoot().boot.onboarding.completed;
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
   return (
     <Routes>
