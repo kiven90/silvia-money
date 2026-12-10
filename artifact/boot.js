@@ -15,6 +15,14 @@
   var readyResolve, readyReject;
   window.silviaReady = new Promise(function (res, rej) { readyResolve = res; readyReject = rej; });
 
+  /* ---- diagnostica: cosa blocca il browser (regole di sicurezza della pagina, errori) ---- */
+  var diag = [];
+  document.addEventListener("securitypolicyviolation", function (e) {
+    if (diag.length < 6) diag.push("bloccato " + (e.violatedDirective || "") + " " + String(e.blockedURI || "").slice(0, 80));
+  });
+  window.addEventListener("error", function (e) { if (diag.length < 6) diag.push("errore " + String(e.message || "").slice(0, 120)); });
+  window.addEventListener("unhandledrejection", function (e) { if (diag.length < 6) diag.push("promessa " + String((e.reason && e.reason.message) || e.reason).slice(0, 120)); });
+
   /* ---- interfaccia di caricamento e stato ---- */
   var bootEl = document.getElementById("boot");
   function say(text, pct) {
@@ -23,6 +31,7 @@
     if (pct != null) bootEl.querySelector("[data-bar]").style.width = pct + "%";
   }
   function fail(text) {
+    if (diag.length) text += " Dettagli: " + diag.join(" | ");
     say(text, 100);
     bootEl.classList.add("boot-error");
     readyReject(new Error(text));
@@ -155,9 +164,10 @@
       store = await withTimeout(window.claude.use("db"), 60000, "Lo spazio dati non risponde. Ricarica la pagina.");
       if (!store) return fail("Lo spazio dati non è disponibile in questa vista. Apri l'app da claude.ai con il tuo account.");
       say("Carico il motore di calcolo (la prima volta richiede qualche secondo)…", 15);
-      py = await loadPyodide({ indexURL: PYO });
+      if (typeof loadPyodide !== "function") return fail("Il motore di calcolo non si è scaricato.");
+      py = await withTimeout(loadPyodide({ indexURL: PYO }), 90000, "Il motore di calcolo non si avvia.");
       say("Carico i componenti…", 40);
-      await py.loadPackage(["fastapi", "sqlalchemy", "sqlite3", "tzdata"], { messageCallback: function () {} });
+      await withTimeout(py.loadPackage(["fastapi", "sqlalchemy", "sqlite3", "tzdata"], { messageCallback: function () {} }), 120000, "I componenti non si scaricano.");
       say("Preparo l'app…", 65);
       var files = await (await fetch("./pybundle.json")).json();
       Object.keys(files).forEach(function (p) {
