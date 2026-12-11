@@ -44,7 +44,7 @@ chiusure e trasferimenti. Vedi `docs/FINANCIAL_ENGINE.md`.
 ```bash
 # backend
 cd backend && pip install -r requirements-dev.txt
-python -m pytest -q                         # 54 test (motore, flussi, API)
+python -m pytest -q                         # 56 test (motore, flussi, API)
 SILVIA_DATA_DIR=./data uvicorn silvia.main:app --reload
 # frontend
 cd frontend && npm install && npm run dev   # proxy /api -> 127.0.0.1:8000
