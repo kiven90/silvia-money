@@ -332,6 +332,24 @@ export function breakeven() {
     }
     const [n1, n2, n3] = fc.breakEvenMix(unit(baseT), others, monthlyFixed, chargesBp, target);
     extra = { base_name: baseT.name, mix: mixOut, studio_expenses: n1, studio_full: n2, studio_target: n3 };
+    // alcune combinazioni alternative: più Therapsy, una valutazione in più, solo sedute in studio
+    const cur: Record<string, number> = Object.fromEntries(mixOut.map((m) => [m.code, m.qty]));
+    const variants: Record<string, number>[] = [cur];
+    for (const [code, step] of [["THERAPSY", 4], ["VALUTAZIONE", 1]] as [string, number][])
+      if (code in cur) variants.push({ ...cur, [code]: cur[code] + step });
+    variants.push(Object.fromEntries(Object.keys(cur).map((c) => [c, 0])));
+    const byCode = Object.fromEntries(types.map((x) => [x.code, x]));
+    const seen: string[] = [], combos: unknown[] = [];
+    for (const v of variants) {
+      const key = JSON.stringify(mixOut.map((m) => v[m.code]));
+      if (seen.includes(key)) continue;
+      seen.push(key);
+      const oth: [number, number, number][] = mixOut.filter((m) => v[m.code] > 0).map((m) => [v[m.code], ...unit(byCode[m.code])]);
+      const [c1, c2, c3] = fc.breakEvenMix(unit(baseT), oth, monthlyFixed, chargesBp, target);
+      combos.push({ mix: mixOut.filter((m) => v[m.code] > 0).map((m) => ({ code: m.code, name: m.name, qty: v[m.code] })),
+        studio_expenses: c1, studio_full: c2, studio_target: c3 });
+    }
+    extra.combos = combos;
   }
   return { avg_total: be.avgTotal, avg_professional: be.avgProfessional, avg_commission: be.avgCommission, avg_charges: be.avgCharges,
     contribution_expenses: be.contributionExpenses, contribution_full: be.contributionFull, sessions_expenses: be.sessionsExpenses,

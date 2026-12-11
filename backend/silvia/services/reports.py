@@ -385,6 +385,24 @@ def breakeven(db: Session) -> dict:
                 others.append((q, *unit(st)))
         n1, n2, n3 = fc.break_even_mix(unit(base), others, monthly_fixed, charges_bp, target)
         out.update({"base_name": base.name, "mix": mix_out, "studio_expenses": n1, "studio_full": n2, "studio_target": n3})
+        # alcune combinazioni alternative: più Therapsy, una valutazione in più, solo sedute in studio
+        cur = {m["code"]: m["qty"] for m in mix_out}
+        variants = [cur]
+        for code, step in (("THERAPSY", 4), ("VALUTAZIONE", 1)):
+            if code in cur:
+                variants.append({**cur, code: cur[code] + step})
+        variants.append({c: 0 for c in cur})
+        combos, seen = [], []
+        for v in variants:
+            if v in seen:
+                continue
+            seen.append(v)
+            oth = [(q, *unit(types[c])) for c, q in v.items() if q > 0]
+            c1, c2, c3 = fc.break_even_mix(unit(base), oth, monthly_fixed, charges_bp, target)
+            combos.append({"mix": [{"code": m["code"], "name": m["name"], "qty": v[m["code"]]}
+                                   for m in mix_out if v[m["code"]] > 0],
+                           "studio_expenses": c1, "studio_full": c2, "studio_target": c3})
+        out["combos"] = combos
     return out
 
 

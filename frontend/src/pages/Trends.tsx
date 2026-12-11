@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { api } from "../api";
 import BarChart from "../components/BarChart";
-import { askConfirm, Card, Disclosure, Field, Money, Notice, PageHeader, Segmented, Spinner, StatTile, Toggle, toast } from "../components/ui";
+import { askConfirm, Card, Disclosure, Field, Money, Notice, PageHeader, Segmented, Spinner, StatTile, Toggle, cx, toast } from "../components/ui";
 import { eur, fmtMonth, pct } from "../format";
 import { useBoot, useLoad } from "../store";
 
@@ -192,21 +192,23 @@ function BreakEvenCard({ be, reload }: { be: any; reload: () => void }) {
     );
   }
   const mix = (be.mix as { code: string; name: string; qty: number }[]);
-  const listed = mix.filter((m) => m.qty > 0).map((m) => `${m.qty} ${m.name}`);
   async function save() {
     try {
       await api.put("/settings", { typical_mix: edit });
-      setEdit(null); reload(); toast("Mese tipo aggiornato");
+      setEdit(null); reload(); toast("Combinazione aggiornata");
     } catch (e: any) { toast(e.message, "danger"); }
   }
   return (
     <Card>
       <h2 className="h2 mb-1">Punto di pareggio</h2>
-      <p className="text-sm muted mb-3">In un mese tipo con {listed.length ? listed.join(", ") : "solo sedute in studio"}, ti servono queste sedute in studio al mese.</p>
+      <p className="text-sm muted mb-3">Per coprire spese fisse ({eur(be.monthly_fixed)}/mese), tasse e contributi{be.target > 0 ? ` e ${eur(be.target)} per te` : ""} ti basta una di queste combinazioni al mese:</p>
       <ul className="space-y-2">
-        <li className="flex justify-between gap-3"><span>Per coprire le spese fisse ({eur(be.monthly_fixed)}/mese)</span><strong className="num">{be.studio_expenses}</strong></li>
-        <li className="flex justify-between gap-3"><span>…anche tasse e contributi</span><strong className="num">{be.studio_full}</strong></li>
-        {be.target > 0 && <li className="flex justify-between gap-3"><span>…e {eur(be.target)} per te al mese</span><strong className="num">{be.studio_target}</strong></li>}
+        {(be.combos ?? [{ mix: mix.filter((m) => m.qty > 0), studio_expenses: be.studio_expenses, studio_full: be.studio_full, studio_target: be.studio_target }]).map((c: any, i: number) => (
+          <li key={i} className={cx("rounded-xl px-3 py-2", i === 0 ? "bg-petrol-50 dark:bg-night-700" : "bg-sand-50 dark:bg-night-800")}>
+            <p><strong className="num">{be.target > 0 ? c.studio_target : c.studio_full}</strong> sedute in studio{c.mix.map((m: any) => ` + ${m.qty} × ${m.name}`).join("")}</p>
+            <p className="text-xs muted">Solo per le spese fisse: {c.studio_expenses} sedute in studio{i === 0 ? " · combinazione abituale" : ""}</p>
+          </li>
+        ))}
       </ul>
       <p className="text-xs muted mt-2">Spese fisse annue {eur(be.annual_fixed)} · {eur(be.weekly_fixed)} a settimana (riferimento, non sostituisce le scadenze).</p>
       {edit ? (
@@ -220,7 +222,7 @@ function BreakEvenCard({ be, reload }: { be: any; reload: () => void }) {
           <div className="flex gap-2"><button className="btn-ghost" onClick={() => setEdit(null)}>Annulla</button><button className="btn-primary flex-1" onClick={save}>Salva</button></div>
         </div>
       ) : (
-        <button className="btn-secondary w-full mt-3" onClick={() => setEdit(Object.fromEntries(mix.map((m) => [m.code, m.qty])))}>Cambia il mese tipo</button>
+        <button className="btn-secondary w-full mt-3" onClick={() => setEdit(Object.fromEntries(mix.map((m) => [m.code, m.qty])))}>Cambia la combinazione abituale</button>
       )}
     </Card>
   );
