@@ -72,7 +72,7 @@ export default function Layout() {
           <button className="btn-ghost !min-h-[44px] !px-3" onClick={() => setOpen(true)} aria-label="Apri il menu" aria-expanded={open}><Menu className="h-6 w-6" /></button>
           <span className="flex items-center gap-2 font-bold"><Logo className="h-7 w-7" />{current && current.to !== "/" ? current.label : "Silvia Money"}</span>
         </div>
-        <main className="mx-auto w-full max-w-3xl px-4 pt-3 pb-12 lg:pt-8">
+        <main className={cx("mx-auto w-full px-4 pt-3 pb-12 lg:pt-8", loc.pathname === "/" ? "max-w-6xl" : "max-w-3xl")}>
           <Outlet />
         </main>
       </div>
