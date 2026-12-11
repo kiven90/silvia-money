@@ -18,7 +18,7 @@ import * as EX from "./services/exports";
 import { getSetting, setSetting } from "./services/catalog";
 
 const EDITABLE_SETTINGS = ["default_receipt_account", "hide_names", "horizon_months", "advance_cap_bp", "forecast_advance_enabled",
-  "min_transfer_cents", "personal_target_monthly", "forfettario_threshold", "forfettario_exit_threshold", "enpap_installments",
+  "min_transfer_cents", "personal_target_monthly", "typical_mix", "forfettario_threshold", "forfettario_exit_threshold", "enpap_installments",
   "auto_backup_days", "backup_keep", "theme"];
 
 const accountJ = (a: Row) => ({ id: a.id, code: a.code, name: a.name, kind: a.kind, parent_id: a.parent_id, included_in_parent: a.included_in_parent,

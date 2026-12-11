@@ -169,3 +169,16 @@ export function breakEven(mix: [number, number, number, number][], monthlyFixed:
     contributionFull: c2, sessionsExpenses: n(monthlyFixed, c1), sessionsFull: n(monthlyFixed, c2),
     sessionsTarget: n(monthlyFixed + monthlyTarget, c2), monthlyFixed, target: monthlyTarget };
 }
+
+/** Sedute "base" (in studio) al mese che servono, dato un mese tipo con le altre prestazioni fisse (port di break_even_mix). */
+export function breakEvenMix(base: [number, number], others: [number, number, number][], monthlyFixed: number, chargesBp: number,
+  monthlyTarget: number): [number, number, number] {
+  const margin = (prof: number, comm: number, charged: boolean) => prof - comm - (charged ? mulBp(prof, chargesBp) : 0);
+  const out: number[] = [];
+  for (const [need, charged] of [[monthlyFixed, false], [monthlyFixed, true], [monthlyFixed + monthlyTarget, true]] as [number, boolean][]) {
+    const rest = need - sum(others.map(([q, p, c]) => q * margin(p, c, charged)));
+    const unit = margin(base[0], base[1], charged);
+    out.push(rest > 0 && unit > 0 ? divCeil(rest, unit) : 0);
+  }
+  return [out[0], out[1], out[2]];
+}

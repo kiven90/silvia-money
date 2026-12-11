@@ -358,3 +358,12 @@ def test_accrual_2027_at_12_percent():
 def test_split_tiny_total():
     assert split_by_bp(1, [5000, 5000, 0]) == [1, 0, 0]
     assert split_by_bp(1, [5000, 5000]) == [1, 0]
+
+
+def test_break_even_mix():
+    from silvia.engine.forecast import break_even_mix
+    # seduta: 57,69 di compenso, nessuna commissione; altre: 4 Therapsy da 50 e 1 valutazione 221,15 con 69,60 al centro
+    n1, n2, n3 = break_even_mix((5769, 0), [(4, 5000, 0), (1, 22115, 6960)], 101500, 2000, 0)
+    assert n1 == -(-(101500 - 20000 - 15155) // 5769)  # 12
+    assert n2 > n1 and n3 == n2
+    assert break_even_mix((5769, 0), [(100, 5000, 0)], 101500, 0, 0) == (0, 0, 0)

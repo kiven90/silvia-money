@@ -26,7 +26,8 @@ export default function Trends() {
 
 function Year({ year }: { year: number }) {
   const { data } = useLoad<any>(`/reports/kpis?year=${year}`, [year]);
-  const be = useLoad<any>("/reports/breakeven").data;
+  const beL = useLoad<any>("/reports/breakeven");
+  const be = beL.data;
   if (!data) return <Spinner />;
   return (
     <>
@@ -53,18 +54,7 @@ function Year({ year }: { year: number }) {
           <div className="flex justify-between"><dt className="muted">Disponibile per te oggi</dt><dd className="num">{eur(data.libero)}</dd></div>
         </dl>
       </Card>
-      {be && (
-        <Card>
-          <h2 className="h2 mb-1">Punto di pareggio</h2>
-          <p className="text-sm muted mb-3">Sedute al mese con il tuo mix attuale (media {eur(be.avg_total)} a seduta{be.avg_commission ? `, commissioni ${eur(be.avg_commission)}` : ""}).</p>
-          <ul className="space-y-2">
-            <li className="flex justify-between"><span>Per coprire le spese fisse ({eur(be.monthly_fixed)}/mese)</span><strong className="num">{be.sessions_expenses}</strong></li>
-            <li className="flex justify-between"><span>…anche tasse e contributi</span><strong className="num">{be.sessions_full}</strong></li>
-            {be.target > 0 && <li className="flex justify-between"><span>…e {eur(be.target)} per te al mese</span><strong className="num">{be.sessions_target}</strong></li>}
-          </ul>
-          <p className="text-xs muted mt-2">Spese fisse annue {eur(be.annual_fixed)} · {eur(be.weekly_fixed)} a settimana (riferimento, non sostituisce le scadenze).</p>
-        </Card>
-      )}
+      {be && <BreakEvenCard be={be} reload={beL.reload} />}
       <Card>
         <Disclosure title="Tutti gli indicatori">
           <dl className="grid grid-cols-1 gap-y-1.5 text-sm">
@@ -187,3 +177,51 @@ function Simulate() {
 }
 
 export { Money };
+
+function BreakEvenCard({ be, reload }: { be: any; reload: () => void }) {
+  const [edit, setEdit] = useState<Record<string, number> | null>(null);
+  if (!be.mix) {
+    return (
+      <Card>
+        <h2 className="h2 mb-1">Punto di pareggio</h2>
+        <ul className="space-y-2">
+          <li className="flex justify-between"><span>Prestazioni al mese per le spese fisse</span><strong className="num">{be.sessions_expenses}</strong></li>
+          <li className="flex justify-between"><span>…anche tasse e contributi</span><strong className="num">{be.sessions_full}</strong></li>
+        </ul>
+      </Card>
+    );
+  }
+  const mix = (be.mix as { code: string; name: string; qty: number }[]);
+  const listed = mix.filter((m) => m.qty > 0).map((m) => `${m.qty} ${m.name}`);
+  async function save() {
+    try {
+      await api.put("/settings", { typical_mix: edit });
+      setEdit(null); reload(); toast("Mese tipo aggiornato");
+    } catch (e: any) { toast(e.message, "danger"); }
+  }
+  return (
+    <Card>
+      <h2 className="h2 mb-1">Punto di pareggio</h2>
+      <p className="text-sm muted mb-3">In un mese tipo con {listed.length ? listed.join(", ") : "solo sedute in studio"}, ti servono queste sedute in studio al mese.</p>
+      <ul className="space-y-2">
+        <li className="flex justify-between gap-3"><span>Per coprire le spese fisse ({eur(be.monthly_fixed)}/mese)</span><strong className="num">{be.studio_expenses}</strong></li>
+        <li className="flex justify-between gap-3"><span>…anche tasse e contributi</span><strong className="num">{be.studio_full}</strong></li>
+        {be.target > 0 && <li className="flex justify-between gap-3"><span>…e {eur(be.target)} per te al mese</span><strong className="num">{be.studio_target}</strong></li>}
+      </ul>
+      <p className="text-xs muted mt-2">Spese fisse annue {eur(be.annual_fixed)} · {eur(be.weekly_fixed)} a settimana (riferimento, non sostituisce le scadenze).</p>
+      {edit ? (
+        <div className="mt-3 space-y-2">
+          {mix.map((m) => (
+            <Field key={m.code} label={`${m.name} al mese`} id={`mx${m.code}`}>
+              <input id={`mx${m.code}`} className="input" inputMode="numeric" value={edit[m.code] ?? 0}
+                onChange={(e) => setEdit({ ...edit, [m.code]: Math.max(0, Math.trunc(Number(e.target.value.replace(/\D/g, "")) || 0)) })} />
+            </Field>
+          ))}
+          <div className="flex gap-2"><button className="btn-ghost" onClick={() => setEdit(null)}>Annulla</button><button className="btn-primary flex-1" onClick={save}>Salva</button></div>
+        </div>
+      ) : (
+        <button className="btn-secondary w-full mt-3" onClick={() => setEdit(Object.fromEntries(mix.map((m) => [m.code, m.qty])))}>Cambia il mese tipo</button>
+      )}
+    </Card>
+  );
+}

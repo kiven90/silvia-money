@@ -312,6 +312,8 @@ def run(weeks=30, verbose=False, plain=False):
     P.post("/api/reports/simulate/apply", {"action": "rate_increase_pct", "value": 5})
     P.post("/api/reports/simulate/apply", {"action": "end_school"})
     P.put("/api/settings", {"hide_names": True, "min_transfer_cents": 500})
+    P.put("/api/settings", {"typical_mix": {"THERAPSY": 6, "VALUTAZIONE": 2}})
+    P.get("/api/reports/breakeven")
     P.put("/api/settings", {"app_start": "2020-01-01"})
     P.post("/api/accounts", {"name": "Conto Nuovo", "kind": "bank"})
     P.put("/api/accounts/SELLA", {"name": "Banca Sella", "active": True})

@@ -19,7 +19,7 @@ from . import closure as CL
 from . import fiscal
 from . import ledger as L
 from . import obligations as OB
-from .catalog import get_setting
+from .catalog import app_start, get_setting
 from .sessions import status_of
 
 SAVINGS_MILESTONES = [50000, 100000, 250000, 500000, 1000000, 2000000, 5000000]
@@ -338,7 +338,11 @@ def simulate(db: Session, months: int, sim: dict) -> dict:
 
 def breakeven(db: Session) -> dict:
     today = clock.today()
-    recent = _sessions_between(db, today - timedelta(days=90), today)
+    from ..engine.pricing import compute_price
+    from .sessions import integr_rate
+    bp = integr_rate(db, today.year)
+    since = max(today - timedelta(days=90), app_start(db))
+    recent = _sessions_between(db, since, today) if since <= today else []
     mix: dict[int, list] = {}
     for s in recent:
         m = mix.setdefault(s.service_type_id, [0, 0, 0, 0])
@@ -348,9 +352,6 @@ def breakeven(db: Session) -> dict:
         m[3] += mul_bp(s.total if s.commission_base == "total" else s.professional, s.commission_bp)
     rows = [(v[0], v[1] // v[0], v[2] // v[0], v[3] // v[0]) for v in mix.values() if v[0]]
     if not rows:
-        from ..engine.pricing import compute_price
-        from .sessions import integr_rate
-        bp = integr_rate(db, today.year)
         for st in db.scalars(select(ServiceType).where(ServiceType.active.is_(True))):
             p = compute_price(st.rate, st.enpap_mode, bp, st.bollo)
             rows.append((1, p.total, p.professional,
@@ -362,10 +363,29 @@ def breakeven(db: Session) -> dict:
         per_year = {"monthly": 12, "annual": 1, "once": 0}.get(r.frequency, len(r.months or []))
         annual += OB.amount_at(r, today) * per_year
     monthly_fixed = annual // 12
-    be = fc.break_even(rows, monthly_fixed, CL.reserve_bp(db, today.year),
-                       int(get_setting(db, "personal_target_monthly") or 0))
-    return {**be.__dict__, "annual_fixed": annual, "weekly_fixed": annual // 52,
-            "mix_from_history": bool(recent)}
+    charges_bp = CL.reserve_bp(db, today.year)
+    target = int(get_setting(db, "personal_target_monthly") or 0)
+    be = fc.break_even(rows, monthly_fixed, charges_bp, target)
+    out = {**be.__dict__, "annual_fixed": annual, "weekly_fixed": annual // 52, "mix_from_history": bool(recent)}
+    # mese tipo: le altre prestazioni (Therapsy, valutazioni) in quantità mensile fissa, le sedute in studio variabili
+    types = {t.code: t for t in db.scalars(select(ServiceType).where(ServiceType.active.is_(True)))}
+    base = types.get("STUDIO")
+    if base is not None:
+        def unit(st: ServiceType) -> tuple[int, int]:
+            p = compute_price(st.rate, st.enpap_mode, bp, st.bollo)
+            return p.professional, mul_bp(p.total if st.commission_base == "total" else p.professional, st.commission_bp)
+        typical = get_setting(db, "typical_mix") or {}
+        others, mix_out = [], []
+        for code, st in sorted(types.items(), key=lambda kv: (kv[1].sort, kv[1].id)):
+            if code == "STUDIO":
+                continue
+            q = int(typical.get(code) or 0)
+            mix_out.append({"code": code, "name": st.name, "qty": q})
+            if q > 0:
+                others.append((q, *unit(st)))
+        n1, n2, n3 = fc.break_even_mix(unit(base), others, monthly_fixed, charges_bp, target)
+        out.update({"base_name": base.name, "mix": mix_out, "studio_expenses": n1, "studio_full": n2, "studio_target": n3})
+    return out
 
 
 # --- riconciliazione --------------------------------------------------------

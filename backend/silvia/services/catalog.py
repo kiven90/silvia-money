@@ -62,6 +62,7 @@ DEFAULT_SETTINGS: dict[str, object] = {
     "forecast_advance_enabled": True,
     "min_transfer_cents": 0,
     "personal_target_monthly": 0,
+    "typical_mix": {"THERAPSY": 4, "VALUTAZIONE": 1},
     "forfettario_threshold": 8500000,
     "forfettario_exit_threshold": 10000000,
     "enpap_installments": 1,

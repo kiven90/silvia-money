@@ -253,5 +253,24 @@ def break_even(mix: list[tuple[int, int, int, int]], monthly_fixed: int, charges
                      monthly_fixed, monthly_target)
 
 
+def break_even_mix(base: tuple[int, int], others: list[tuple[int, int, int]], monthly_fixed: int,
+                   charges_bp: int, monthly_target: int) -> tuple[int, int, int]:
+    """Sedute "base" (in studio) al mese che servono, dato un mese tipo con le altre prestazioni fisse.
+
+    base: (compenso professionale, commissione) di una seduta base.
+    others: (quantità al mese, compenso professionale, commissione) delle altre prestazioni.
+    Ritorna le sedute base per coprire: spese fisse; anche imposte e contributi; anche l'obiettivo personale.
+    """
+    def margin(prof: int, comm: int, charged: bool) -> int:
+        return prof - comm - (mul_bp(prof, charges_bp) if charged else 0)
+
+    out = []
+    for need, charged in ((monthly_fixed, False), (monthly_fixed, True), (monthly_fixed + monthly_target, True)):
+        rest = need - sum(q * margin(p, c, charged) for q, p, c in others)
+        unit = margin(base[0], base[1], charged)
+        out.append(div_ceil(rest, unit) if rest > 0 and unit > 0 else 0)
+    return out[0], out[1], out[2]
+
+
 def with_overrides(s: Scenario, **kw) -> Scenario:
     return replace(s, **kw)

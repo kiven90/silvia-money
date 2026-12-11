@@ -7,11 +7,12 @@ import { divRound, floorDiv, fmtEur, mulBp } from "../engine/money";
 import { openAmount } from "../engine/allocation";
 import { reconcile } from "../engine/reconciliation";
 import { computePrice } from "../engine/pricing";
+import { sortBy } from "../engine/cmp";
 import * as CL from "./closure";
 import * as fiscal from "./fiscal";
 import * as L from "./ledger";
 import * as OB from "./obligations";
-import { getSetting } from "./catalog";
+import { appStart, getSetting } from "./catalog";
 import { integrRate, invoiceLine } from "./sessions";
 
 export const SAVINGS_MILESTONES = [50000, 100000, 250000, 500000, 1000000, 2000000, 5000000];
@@ -287,7 +288,9 @@ export function simulate(months: number, sim: Record<string, any>) {
 
 export function breakeven() {
   const t = clockToday();
-  const recent = sessionsBetween(addDays(t, -90), t);
+  const bp = integrRate(year(t));
+  const since = addDays(t, -90) > appStart() ? addDays(t, -90) : appStart();
+  const recent = since <= t ? sessionsBetween(since, t) : [];
   const mix = new Map<number, number[]>();
   for (const s of recent) {
     if (!mix.has(s.service_type_id)) mix.set(s.service_type_id, [0, 0, 0, 0]);
@@ -297,7 +300,6 @@ export function breakeven() {
   }
   const rows: [number, number, number, number][] = [...mix.values()].filter((v) => v[0]).map((v) => [v[0], floorDiv(v[1], v[0]), floorDiv(v[2], v[0]), floorDiv(v[3], v[0])]);
   if (!rows.length) {
-    const bp = integrRate(year(t));
     for (const st of db.filter("service_types", (x) => x.active)) {
       const p = computePrice(st.rate, st.enpap_mode, bp, st.bollo);
       rows.push([1, p.total, p.professional, mulBp(st.commission_base === "total" ? p.total : p.professional, st.commission_bp)]);
@@ -309,11 +311,32 @@ export function breakeven() {
     const perYear = ({ monthly: 12, annual: 1, once: 0 } as Record<string, number>)[r.frequency] ?? (r.months || []).length;
     annual += OB.amountAt(r, t) * perYear;
   }
-  const be = fc.breakEven(rows, floorDiv(annual, 12), CL.reserveBp(year(t)), Number(getSetting("personal_target_monthly") || 0));
+  const monthlyFixed = floorDiv(annual, 12), chargesBp = CL.reserveBp(year(t)), target = Number(getSetting("personal_target_monthly") || 0);
+  const be = fc.breakEven(rows, monthlyFixed, chargesBp, target);
+  // mese tipo: Therapsy e valutazioni in quantità mensile fissa, le sedute in studio variabili
+  const types = sortBy(db.filter("service_types", (x) => x.active), (x) => [x.sort, x.id]);
+  const baseT = types.find((x) => x.code === "STUDIO");
+  let extra: Record<string, unknown> = {};
+  if (baseT) {
+    const unit = (st: Row): [number, number] => {
+      const p = computePrice(st.rate, st.enpap_mode, bp, st.bollo);
+      return [p.professional, mulBp(st.commission_base === "total" ? p.total : p.professional, st.commission_bp)];
+    };
+    const typical = getSetting("typical_mix") || {};
+    const others: [number, number, number][] = [], mixOut: { code: string; name: string; qty: number }[] = [];
+    for (const st of types) {
+      if (st.code === "STUDIO") continue;
+      const q = Math.trunc(Number(typical[st.code] || 0));
+      mixOut.push({ code: st.code, name: st.name, qty: q });
+      if (q > 0) others.push([q, ...unit(st)]);
+    }
+    const [n1, n2, n3] = fc.breakEvenMix(unit(baseT), others, monthlyFixed, chargesBp, target);
+    extra = { base_name: baseT.name, mix: mixOut, studio_expenses: n1, studio_full: n2, studio_target: n3 };
+  }
   return { avg_total: be.avgTotal, avg_professional: be.avgProfessional, avg_commission: be.avgCommission, avg_charges: be.avgCharges,
     contribution_expenses: be.contributionExpenses, contribution_full: be.contributionFull, sessions_expenses: be.sessionsExpenses,
     sessions_full: be.sessionsFull, sessions_target: be.sessionsTarget, monthly_fixed: be.monthlyFixed, target: be.target,
-    annual_fixed: annual, weekly_fixed: floorDiv(annual, 52), mix_from_history: recent.length > 0 };
+    annual_fixed: annual, weekly_fixed: floorDiv(annual, 52), mix_from_history: recent.length > 0, ...extra };
 }
 
 export function reconciliationCheck(declared: Record<string, number>, when: D) {

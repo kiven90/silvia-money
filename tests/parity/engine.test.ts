@@ -8,6 +8,7 @@ import { closuresBetween, weekStart } from "../../frontend/src/local/engine/date
 import { fmtEur, mulBp, splitByBp, divRound } from "../../frontend/src/local/engine/money";
 import { ENPAP_ADDED, ENPAP_INCLUDED, commissionOn, computePrice, cumulativeParts, receiptParts, partsTotal } from "../../frontend/src/local/engine/pricing";
 import { applyPartial, planTransfers, cellKey, type Cells, type EnvelopeTarget } from "../../frontend/src/local/engine/transfers";
+import * as fc from "../../frontend/src/local/engine/forecast";
 
 let seed = 20270101;
 const rnd = (min: number, max: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return min + (seed % (max - min + 1)); };
@@ -215,4 +216,11 @@ test("ENPAP: minimi, riduzioni, acconto, saldo, accantonamento", () => {
   assert.equal(tx.dueAmount(saldo), pe.pTotal(res.get(2026)!) - tx.dueAmount(acc));
   const t = pe.pensionAccruedTarget(new Map([[2027, pe.pensionYearData(2027, 1_000_000, { integrDue: 40_000 })]]), new Map(), new Map());
   assert.equal(t, mulBp(mulBp(1_000_000, 7800), 1200) + 40_000);
+});
+
+test("pareggio con mese tipo", () => {
+  const [n1, n2, n3] = fc.breakEvenMix([5769, 0], [[4, 5000, 0], [1, 22115, 6960]], 101500, 2000, 0);
+  assert.equal(n1, Math.ceil((101500 - 20000 - 15155) / 5769));
+  assert.ok(n2 > n1 && n3 === n2);
+  assert.deepEqual(fc.breakEvenMix([5769, 0], [[100, 5000, 0]], 101500, 0, 0), [0, 0, 0]);
 });
