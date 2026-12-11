@@ -13,7 +13,10 @@ export default function Onboarding() {
   const { boot, reload } = useBoot();
   const nav = useNavigate();
   const [state, setState] = useState<OnbT>(boot.onboarding);
-  const [step, setStep] = useState(Math.min(state.step, 7));
+  // Configurazione preparata in anticipo: si mostrano solo i passaggi ancora da fare (di solito i saldi).
+  const preset = !!state.data?._preset;
+  const todo = (st: OnbT) => [1, 2, 3, 4, 5, 6, 7].filter((n) => !st.data?.[String(n)]);
+  const [step, setStep] = useState(preset ? (todo(state)[0] ?? 7) : Math.min(state.step, 7));
   const [busy, setBusy] = useState(false);
   const [final, setFinal] = useState(false);
   const [data, setData] = useState<Record<string, any>>(() => state.data?.[String(step)] || {});
@@ -24,12 +27,14 @@ export default function Onboarding() {
     try {
       const st = await api.put<OnbT>(`/onboarding/${step}`, data);
       setState(st);
-      if (next) {
-        if (step < 7) setStep(step + 1);
-        else setFinal(true);
-        window.scrollTo(0, 0);
-      }
+      if (next) goNext(st);
     } catch (e: any) { toast(e.message, "danger"); } finally { setBusy(false); }
+  }
+  function goNext(st: OnbT) {
+    const nxt = preset ? todo(st).find((n) => n > step) : step < 7 ? step + 1 : undefined;
+    if (nxt) setStep(nxt);
+    else setFinal(true);
+    window.scrollTo(0, 0);
   }
   async function finish() {
     await api.post("/onboarding/complete");
@@ -42,10 +47,11 @@ export default function Onboarding() {
     <div className="min-h-screen max-w-xl mx-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-36">
       <div className="flex items-center gap-2 mb-2">
         {step > 1 && <button className="btn-ghost !px-3 !min-h-[44px]" onClick={() => setStep(step - 1)} aria-label="Indietro"><ArrowLeft className="h-5 w-5" /></button>}
-        <p className="text-sm muted">Benvenuta · passo {step} di 7</p>
+        <p className="text-sm muted">{preset ? "Benvenuta · ultimo passaggio" : `Benvenuta · passo ${step} di 7`}</p>
       </div>
       <div className="flex gap-1 mb-5" aria-hidden>{TITLES.map((_, i) => <div key={i} className={cx("h-1.5 flex-1 rounded-full", i < step ? "bg-petrol-600" : "bg-sand-200")} />)}</div>
       <h1 className="h1 mb-1">{TITLES[step - 1]}</h1>
+      {preset && <div className="mb-4"><Notice tone="ok">Il resto è già configurato: profilo, anni scorsi, spese fisse, prestazioni e divisione del netto. Puoi rivederlo quando vuoi in Impostazioni.</Notice></div>}
       <p className="muted mb-5">Salvo a ogni passo: puoi interrompere e riprendere quando vuoi. Se un dato non lo conosci, lascialo vuoto: non lo considero zero e potrai completarlo dopo.</p>
       {step === 1 && <Profile d={data} set={set} />}
       {step === 2 && <History d={data} set={setData} />}
@@ -56,7 +62,9 @@ export default function Onboarding() {
       {step === 7 && <Distribution d={data} set={setData} />}
       <footer className="fixed bottom-0 inset-x-0 bg-white/95 dark:bg-night-900/95 backdrop-blur border-t border-sand-200 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="max-w-xl mx-auto px-4 pt-3 flex gap-2">
-          <button className="btn-ghost" onClick={() => nav("/impostazioni")}>Più tardi</button>
+          {step === 3
+            ? <button className="btn-ghost" onClick={() => goNext(state)}>Salta, li inserisco dopo</button>
+            : <button className="btn-ghost" onClick={() => nav("/impostazioni")}>Più tardi</button>}
           <button className="btn-primary flex-1 !min-h-[56px]" disabled={busy} onClick={() => save(true)}>{step < 7 ? "Salva e continua" : "Salva"} <ChevronRight className="h-5 w-5" /></button>
         </div>
       </footer>

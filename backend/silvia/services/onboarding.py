@@ -272,6 +272,9 @@ def missing_data(db: Session) -> list[str]:
     t25 = db.get(TaxYear, 2025)
     if t25 and t25.declared_tax is None:
         out.append("Imposta dichiarata per il 2025")
+    opened = db.scalar(select(LedgerTransaction).where(LedgerTransaction.kind == "apertura"))
+    if opened is None:
+        out.append("Saldi dei conti al 1° gennaio 2027")
     conf = get_setting(db, "confirmations") or {}
     if not conf.get("expense_dates"):
         out.append("Date di pagamento delle spese fisse")

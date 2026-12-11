@@ -215,6 +215,7 @@ export function missingData(): string[] {
   if (t26 && t26.acconti_paid_manual == null) out.push("Acconti fiscali 2026 già versati");
   const t25 = db.get("tax_years", 2025);
   if (t25 && t25.declared_tax == null) out.push("Imposta dichiarata per il 2025");
+  if (!db.find("ledger_transactions", (t) => t.kind === "apertura")) out.push("Saldi dei conti al 1° gennaio 2027");
   const conf = getSetting("confirmations") || {};
   if (!conf.expense_dates) out.push("Date di pagamento delle spese fisse");
   if (!conf.commission_base) out.push("Base di calcolo della commissione al centro");

@@ -52,6 +52,7 @@ function Menu() {
     <div>
       <PageHeader title="Impostazioni" />
       {missing.length > 0 && <div className="mb-4"><Notice tone="warn">Dati da completare: {missing.join(", ")}.</Notice></div>}
+      {missing.some((m) => m.startsWith("Saldi dei conti")) && <Link to="/benvenuta" className="btn-primary w-full mb-4">Inserisci i saldi dei conti</Link>}
       <Card className="!p-2">
         <ul>
           {MENU.map((m) => (
