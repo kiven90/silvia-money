@@ -42,8 +42,12 @@ export function splitByBp(total: number, shares: number[]): number[] {
   if (shares.reduce((a, b) => a + b, 0) !== BP_ONE) throw new Error("le percentuali devono sommare a 100%");
   if (!shares.length) return [];
   const parts = shares.slice(0, -1).map((bp) => mulBp(total, bp));
-  const last = total - parts.reduce((a, b) => a + b, 0);
-  if (last < 0) throw new Error("ripartizione incoerente");
+  let last = total - parts.reduce((a, b) => a + b, 0);
+  // con importi minimi gli arrotondamenti half-up possono superare il totale: come in Python
+  let i = parts.length - 1;
+  while (last < 0 && i >= 0) {
+    if (parts[i] > 0) { parts[i] -= 1; last += 1; } else i -= 1;
+  }
   return [...parts, last];
 }
 

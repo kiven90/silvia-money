@@ -81,8 +81,15 @@ def split_by_bp(total: int, shares_bp: list[int]) -> list[int]:
         return []
     parts = [mul_bp(total, bp) for bp in shares_bp[:-1]]
     last = total - sum(parts)
-    if last < 0:  # impossibile con percentuali non negative, ma restiamo difensivi
-        raise ValueError("ripartizione incoerente")
+    # con importi minimi gli arrotondamenti half-up possono superare il totale (1 cent al 50/50):
+    # si toglie il centesimo in eccesso alle quote precedenti, partendo dall'ultima
+    i = len(parts) - 1
+    while last < 0 and i >= 0:
+        if parts[i] > 0:
+            parts[i] -= 1
+            last += 1
+        else:
+            i -= 1
     return parts + [last]
 
 

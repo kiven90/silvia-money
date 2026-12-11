@@ -35,7 +35,7 @@ ENVELOPES = [
     ("TASSE", "Tasse", "professional", ["SELLA"], False, "tax", True, 20, "landmark"),
     ("ENPAP", "ENPAP", "professional", ["SELLA"], False, "pension", True, 30, "shield"),
     ("SCUOLA", "Scuola di psicoterapia", "professional", ["SELLA"], False, None, True, 40, "graduation-cap"),
-    ("STUDI", "Affitti studi", "professional", ["SELLA"], False, None, True, 50, "building"),
+    ("STUDI", "Affitti studi", "professional", ["SELLA", "CONTANTI"], True, None, True, 50, "building"),
     ("MIODOTTORE", "MioDottore", "professional", ["SELLA"], False, None, True, 60, "stethoscope"),
     ("ASSICURAZIONE", "Assicurazione auto", "professional", ["SELLA"], False, None, True, 70, "car"),
     ("BOLLO_AUTO", "Bollo auto", "professional", ["SELLA"], False, None, True, 80, "car"),
@@ -189,20 +189,21 @@ def seed(db: Session) -> None:
         db.flush()
         cats[env] = c
     start = date(2027, 1, 1)
-    sella = codes["SELLA"].id
 
-    def rec(name, env, freq, amount, months=None, studio=None, end=None, prio=5):
-        db.add(RecurringExpense(name=name, category_id=cats[env].id, envelope_id=envs[env].id, account_id=sella,
-                                studio_id=studios[studio].id if studio else None, frequency=freq,
-                                months=months or [], day=None, month=None, amount=amount, start_date=start,
-                                end_date=end, priority=prio, date_confirmed=False))
+    def rec(name, env, freq, amount, months=None, studio=None, end=None, prio=5, day=None, month=None,
+            account="SELLA"):
+        db.add(RecurringExpense(name=name, category_id=cats[env].id, envelope_id=envs[env].id,
+                                account_id=codes[account].id, studio_id=studios[studio].id if studio else None,
+                                frequency=freq, months=months or [], day=day, month=month, amount=amount,
+                                start_date=start, end_date=end, priority=prio, date_confirmed=day is not None))
     rec("Scuola di psicoterapia", "SCUOLA", "months", 87500, months=[3, 6, 9, 12], end=date(2027, 12, 31), prio=2)
-    rec("Studio Luce Ostia", "STUDI", "monthly", 10000, studio="Luce Ostia", prio=3)
-    rec("Studio Integra Ostia", "STUDI", "monthly", 8000, studio="Integra Ostia", prio=3)
-    rec("Studio Luce Roma", "STUDI", "monthly", 18000, studio="Luce Roma", prio=3)
+    rec("Studio Luce Ostia", "STUDI", "monthly", 10000, studio="Luce Ostia", prio=3, day=5, account="CONTANTI")
+    rec("Studio Integra Ostia", "STUDI", "monthly", 8000, studio="Integra Ostia", prio=3, day=5, account="CONTANTI")
+    rec("Studio Luce Roma", "STUDI", "monthly", 18000, studio="Luce Roma", prio=3, day=5, account="CONTANTI")
     rec("MioDottore", "MIODOTTORE", "monthly", 28000, prio=4)
     rec("Assicurazione auto", "ASSICURAZIONE", "annual", 35000, prio=4)
     rec("Bollo auto", "BOLLO_AUTO", "annual", 15000, prio=4)
+    rec("Fiscozen", "ALTRE", "annual", 50000, prio=4, month=12)
     db.add(DistributionRuleRow(valid_from=date(2000, 1, 1), casa_bp=2500, risparmi_bp=2000, libero_bp=5500))
     for y in range(2025, 2031):
         db.add(TaxYear(year=y))

@@ -22,6 +22,7 @@ test("formato e arrotondamento", () => {
 });
 
 test("distribuzione esempio della specifica", () => assert.deepEqual(splitByBp(31638, [2500, 2000, 5500]), [7910, 6328, 17400]));
+test("ripartizione di importi minimi", () => { assert.deepEqual(splitByBp(1, [5000, 5000, 0]), [1, 0, 0]); assert.deepEqual(splitByBp(1, [5000, 5000]), [1, 0]); });
 
 test("ripartizione: la somma torna sempre", () => repeat(500, () => {
   const total = rnd(0, 10_000_000); let a = rnd(0, 10000), b = rnd(0, 10000);

@@ -353,3 +353,8 @@ def test_accrual_2027_at_12_percent():
     years = {2027: pe.PensionYearData(2027, compensi=1_000_000, integr_due=40_000)}
     t = pe.accrued_target(years, {}, {})
     assert t == mul_bp(mul_bp(1_000_000, 7800), 1200) + 40_000
+
+
+def test_split_tiny_total():
+    assert split_by_bp(1, [5000, 5000, 0]) == [1, 0, 0]
+    assert split_by_bp(1, [5000, 5000]) == [1, 0]

@@ -155,8 +155,11 @@ def _open_items(db: Session, d: dict) -> None:
     if not done.get("sessions"):
         for item in d.get("receivables", []):
             t = types.get(item.get("type", "STUDIO"))
+            amount = _int(item.get("amount"))
+            if amount is not None and t.bollo and amount > t.bollo:
+                amount -= t.bollo  # l'importo indicato è il totale da ricevere, marca da bollo compresa
             s = S.create_session(db, service_type_id=t.id, when=date.fromisoformat(item["date"]),
-                                 rate=_int(item.get("amount")), client_label=item.get("label") or None)
+                                 rate=amount, client_label=item.get("label") or None)
             created["sessions"].append(s.id)
         th = d.get("therapsy_december") or {}
         if _int(th.get("sessions")):

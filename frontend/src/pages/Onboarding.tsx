@@ -19,8 +19,10 @@ export default function Onboarding() {
   const [step, setStep] = useState(preset ? (todo(state)[0] ?? 7) : Math.min(state.step, 7));
   const [busy, setBusy] = useState(false);
   const [final, setFinal] = useState(false);
-  const [data, setData] = useState<Record<string, any>>(() => state.data?.[String(step)] || {});
-  useEffect(() => { setData(state.data?.[String(step)] || {}); }, [step]);
+  // _draft: dati preparati in anticipo da controllare (es. cosa è rimasto aperto), non ancora applicati.
+  const initial = (n: number) => state.data?.[String(n)] || state.data?._draft?.[String(n)] || {};
+  const [data, setData] = useState<Record<string, any>>(() => initial(step));
+  useEffect(() => { setData(initial(step)); }, [step]);
   async function save(next: boolean) {
     if (document.querySelector('[aria-invalid="true"]')) { toast("C'è un importo non valido: correggilo prima di continuare.", "danger"); return; }
     setBusy(true);
@@ -47,11 +49,11 @@ export default function Onboarding() {
     <div className="min-h-screen max-w-xl mx-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-36">
       <div className="flex items-center gap-2 mb-2">
         {step > 1 && <button className="btn-ghost !px-3 !min-h-[44px]" onClick={() => setStep(step - 1)} aria-label="Indietro"><ArrowLeft className="h-5 w-5" /></button>}
-        <p className="text-sm muted">{preset ? "Benvenuta · ultimo passaggio" : `Benvenuta · passo ${step} di 7`}</p>
+        <p className="text-sm muted">{preset ? (todo(state).filter((n) => n >= step).length > 1 ? `Benvenuta · mancano ${todo(state).filter((n) => n >= step).length} passaggi` : "Benvenuta · ultimo passaggio") : `Benvenuta · passo ${step} di 7`}</p>
       </div>
       <div className="flex gap-1 mb-5" aria-hidden>{TITLES.map((_, i) => <div key={i} className={cx("h-1.5 flex-1 rounded-full", i < step ? "bg-petrol-600" : "bg-sand-200")} />)}</div>
       <h1 className="h1 mb-1">{TITLES[step - 1]}</h1>
-      {preset && <div className="mb-4"><Notice tone="ok">Il resto è già configurato: profilo, anni scorsi, spese fisse, prestazioni e divisione del netto. Puoi rivederlo quando vuoi in Impostazioni.</Notice></div>}
+      {preset && <div className="mb-4"><Notice tone="ok">Il resto è già configurato: profilo, anni scorsi, spese fisse, prestazioni e divisione del netto. Puoi rivederlo quando vuoi in Impostazioni.{state.data?._draft?.[String(step)] && !state.data?.[String(step)] ? " Qui ho già scritto quello che risultava aperto a metà dicembre: controlla e aggiungi quello che è cambiato." : ""}</Notice></div>}
       <p className="muted mb-5">Salvo a ogni passo: puoi interrompere e riprendere quando vuoi. Se un dato non lo conosci, lascialo vuoto: non lo considero zero e potrai completarlo dopo.</p>
       {step === 1 && <Profile d={data} set={set} />}
       {step === 2 && <History d={data} set={setData} />}

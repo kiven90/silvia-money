@@ -27,7 +27,7 @@ export const ENVELOPES: [string, string, string, string[], boolean, string | nul
   ["TASSE", "Tasse", "professional", ["SELLA"], false, "tax", true, 20, "landmark"],
   ["ENPAP", "ENPAP", "professional", ["SELLA"], false, "pension", true, 30, "shield"],
   ["SCUOLA", "Scuola di psicoterapia", "professional", ["SELLA"], false, null, true, 40, "graduation-cap"],
-  ["STUDI", "Affitti studi", "professional", ["SELLA"], false, null, true, 50, "building"],
+  ["STUDI", "Affitti studi", "professional", ["SELLA", "CONTANTI"], true, null, true, 50, "building"],
   ["MIODOTTORE", "MioDottore", "professional", ["SELLA"], false, null, true, 60, "stethoscope"],
   ["ASSICURAZIONE", "Assicurazione auto", "professional", ["SELLA"], false, null, true, 70, "car"],
   ["BOLLO_AUTO", "Bollo auto", "professional", ["SELLA"], false, null, true, 80, "car"],
@@ -125,17 +125,20 @@ export function seed() {
   const cats: Record<string, number> = {};
   for (const [name, env] of CATEGORIES) cats[env] = db.insert("expense_categories", { name, envelope_id: envs[env] }).id;
   const start = "2027-01-01";
-  const rec = (name: string, env: string, freq: string, amount: number, o: { months?: number[]; studio?: string; end?: D; prio?: number } = {}) =>
-    db.insert("recurring_expenses", { name, category_id: cats[env], envelope_id: envs[env], account_id: codes.SELLA,
-      studio_id: o.studio ? studios[o.studio] : null, frequency: freq, months: o.months ?? [], day: null, month: null, amount,
-      start_date: start, end_date: o.end ?? null, priority: o.prio ?? 5, date_confirmed: false });
+  const rec = (name: string, env: string, freq: string, amount: number,
+    o: { months?: number[]; studio?: string; end?: D; prio?: number; day?: number; month?: number; account?: string } = {}) =>
+    db.insert("recurring_expenses", { name, category_id: cats[env], envelope_id: envs[env], account_id: codes[o.account ?? "SELLA"],
+      studio_id: o.studio ? studios[o.studio] : null, frequency: freq, months: o.months ?? [], day: o.day ?? null,
+      month: o.month ?? null, amount, start_date: start, end_date: o.end ?? null, priority: o.prio ?? 5,
+      date_confirmed: o.day != null });
   rec("Scuola di psicoterapia", "SCUOLA", "months", 87500, { months: [3, 6, 9, 12], end: "2027-12-31", prio: 2 });
-  rec("Studio Luce Ostia", "STUDI", "monthly", 10000, { studio: "Luce Ostia", prio: 3 });
-  rec("Studio Integra Ostia", "STUDI", "monthly", 8000, { studio: "Integra Ostia", prio: 3 });
-  rec("Studio Luce Roma", "STUDI", "monthly", 18000, { studio: "Luce Roma", prio: 3 });
+  rec("Studio Luce Ostia", "STUDI", "monthly", 10000, { studio: "Luce Ostia", prio: 3, day: 5, account: "CONTANTI" });
+  rec("Studio Integra Ostia", "STUDI", "monthly", 8000, { studio: "Integra Ostia", prio: 3, day: 5, account: "CONTANTI" });
+  rec("Studio Luce Roma", "STUDI", "monthly", 18000, { studio: "Luce Roma", prio: 3, day: 5, account: "CONTANTI" });
   rec("MioDottore", "MIODOTTORE", "monthly", 28000, { prio: 4 });
   rec("Assicurazione auto", "ASSICURAZIONE", "annual", 35000, { prio: 4 });
   rec("Bollo auto", "BOLLO_AUTO", "annual", 15000, { prio: 4 });
+  rec("Fiscozen", "ALTRE", "annual", 50000, { prio: 4, month: 12 });
   db.insert("distribution_rules", { valid_from: "2000-01-01", casa_bp: 2500, risparmi_bp: 2000, libero_bp: 5500 });
   for (let y = 2025; y < 2031; y++) {
     db.insert("tax_years", { year: y });

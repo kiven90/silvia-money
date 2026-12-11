@@ -122,7 +122,9 @@ function openItems(d: Dict) {
   if (!(done.sessions && done.sessions.length)) {
     for (const item of d.receivables || []) {
       const t = types[item.type || "STUDIO"];
-      const s = S.createSession({ service_type_id: t.id, when: item.date, rate: toInt(item.amount), client_label: item.label || null });
+      let amount = toInt(item.amount);
+      if (amount != null && t.bollo && amount > t.bollo) amount -= t.bollo; // l'importo indicato è il totale da ricevere, marca da bollo compresa
+      const s = S.createSession({ service_type_id: t.id, when: item.date, rate: amount, client_label: item.label || null });
       created.sessions.push(s.id);
     }
     const th = d.therapsy_december || {};

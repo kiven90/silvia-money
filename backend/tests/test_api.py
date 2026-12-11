@@ -187,3 +187,24 @@ def test_home_every_weekday(client):
             assert r.status_code == 200, (i, r.text)
     finally:
         clock.set_today(None)
+
+
+def test_rents_in_cash_and_bollo_receivable(client):
+    """Affitti pagati in contanti: a ridosso della scadenza il piano propone il prelievo.
+    I crediti aperti indicati nell'avvio sono importi totali, marca da bollo compresa."""
+    from datetime import date
+
+    login(client)
+    client.put("/api/onboarding/6", json={"types": {"VALUTAZIONE": {"rate": 23000, "bollo": 200}}})
+    client.put("/api/onboarding/4", json={"receivables": [{"date": "2026-11-30", "type": "VALUTAZIONE", "amount": 23200}]})
+    assert [s["total"] for s in client.get("/api/sessions").json()] == [23200]
+    client.put("/api/onboarding/3", json={"accounts": {"SELLA": {"balance": 100000, "allocations": {"STUDI": 36000}}}})
+    try:
+        clock.set_today(date(2027, 1, 31))  # affitti di febbraio in scadenza il 5
+        client.get("/api/obligations")
+        plan = client.get("/api/transfers/plan").json()
+    finally:
+        clock.set_today(date(2027, 1, 10))
+    cash = [t for t in plan if t["to"] == "CONTANTI"]
+    assert cash and cash[0]["verb"] == "Preleva" and cash[0]["from"] == "SELLA"
+    assert cash[0]["breakdown"].get("STUDI") == 36000
